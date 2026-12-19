@@ -217,6 +217,7 @@
   /* ---------- Nuove funzioni ---------- */
   .seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px;margin-bottom:12px}
   .seg .choice{border:none;background:transparent;min-height:42px}
+  .seg .choice[aria-pressed=true]{background:var(--ball);color:var(--ball-ink)}
   .dbl-only{display:none}
   .is-dbl .dbl-only{display:block}
   .quick{margin-top:12px}
@@ -225,10 +226,15 @@
   .qk.w{color:var(--win);border-color:color-mix(in srgb,var(--win) 45%,transparent)}
   .qk.l{color:var(--loss);border-color:color-mix(in srgb,var(--loss) 45%,transparent)}
   .qk.x{color:var(--dim);font-family:inherit;font-size:14px;font-weight:700}
-  .tbr{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:10px;align-items:center;margin-top:10px;font-size:14px;color:var(--dim)}
+  .tbr{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px;gap:8px;align-items:center;margin-top:10px;font-size:14px;color:var(--dim)}
+  .tbr .cap{font-size:11.5px;text-align:center;color:var(--faint);margin-bottom:-4px}
+  .stb-t{width:100%;margin-top:12px;min-height:46px}
+  .sb .g.stb{color:var(--acc-text);font-size:20px}
+  .sb .g.stb.hi{color:var(--acc-text)}
+  .sb .g sup{font-size:12px;font-weight:700;margin-left:1px;vertical-align:top;position:relative;top:-2px;color:var(--dim)}
+  .stb-tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;background:color-mix(in srgb,var(--ball) 16%,transparent);color:var(--acc-text);margin-left:4px}
   .tbr[hidden]{display:none}
   .tbr input{text-align:center;font-family:var(--num);font-size:20px;font-weight:700;min-height:44px}
-  .sb .g sup{font-size:12px;font-weight:700;margin-left:1px;vertical-align:top;color:var(--dim)}
   .sb .p span.lnk,.lnk{cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
   .chart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;height:150px;margin-top:4px}
   .chart .col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px}
@@ -362,7 +368,7 @@
         <div class="card-t">Punteggio</div>
         <div class="board">
           <div class="score">
-            <span></span><span class="hd">1° set</span><span class="hd">2° set</span><span class="hd">3° set</span>
+            <span></span><span class="hd">1° set</span><span class="hd">2° set</span><span class="hd" id="hd3">3° set</span>
             <span class="who">Io</span>
             <input type="number" inputmode="numeric" min="0" max="99" id="s1a" aria-label="1° set, miei game">
             <input type="number" inputmode="numeric" min="0" max="99" id="s2a" aria-label="2° set, miei game">
@@ -378,10 +384,15 @@
           <div class="row" id="qk-w"></div>
           <div class="row" id="qk-l"></div>
         </div>
-        <div class="tbr" id="tbr1" hidden><label for="tb1">Tie-break 1° set: punti di chi l'ha perso</label><input type="number" inputmode="numeric" min="0" max="50" id="tb1"></div>
-        <div class="tbr" id="tbr2" hidden><label for="tb2">Tie-break 2° set: punti di chi l'ha perso</label><input type="number" inputmode="numeric" min="0" max="50" id="tb2"></div>
-        <div class="tbr" id="tbr3" hidden><label for="tb3">Tie-break 3° set: punti di chi l'ha perso</label><input type="number" inputmode="numeric" min="0" max="50" id="tb3"></div>
-        <div class="hint">Super tie-break: scrivi i punti nel 3° set, ad esempio 10 e 8.</div>
+        <div class="tbr" id="tbr1" hidden><span>Tie-break 1° set<br><small>punti tuoi e dell'avversario</small></span><input type="number" inputmode="numeric" min="0" max="50" id="tb1a" placeholder="Io" aria-label="Tie-break 1° set, miei punti"><input type="number" inputmode="numeric" min="0" max="50" id="tb1b" placeholder="Avv." aria-label="Tie-break 1° set, punti avversario"></div>
+        <div class="tbr" id="tbr2" hidden><span>Tie-break 2° set<br><small>punti tuoi e dell'avversario</small></span><input type="number" inputmode="numeric" min="0" max="50" id="tb2a" placeholder="Io" aria-label="Tie-break 2° set, miei punti"><input type="number" inputmode="numeric" min="0" max="50" id="tb2b" placeholder="Avv." aria-label="Tie-break 2° set, punti avversario"></div>
+        <div class="tbr" id="tbr3" hidden><span>Tie-break 3° set<br><small>punti tuoi e dell'avversario</small></span><input type="number" inputmode="numeric" min="0" max="50" id="tb3a" placeholder="Io" aria-label="Tie-break 3° set, miei punti"><input type="number" inputmode="numeric" min="0" max="50" id="tb3b" placeholder="Avv." aria-label="Tie-break 3° set, punti avversario"></div>
+        <button type="button" class="choice stb-t" id="stb-btn" aria-pressed="false">3° set giocato al super tie-break</button>
+        <div class="quick" id="quick-stb" hidden>
+          <div class="lbl" style="margin-bottom:6px">Super tie-break: tocca il punteggio</div>
+          <div class="row" id="qs-w"></div>
+          <div class="row" id="qs-l"></div>
+        </div>
         <div class="field" style="margin-top:14px">
           <span class="lbl">Risultato</span>
           <div class="choices" data-k="esito">
@@ -555,7 +566,7 @@
   /* ================= Salvataggio sul telefono: doppia copia + copie automatiche ================= */
   // 1) localStorage (immediato)  2) IndexedDB (più robusto)  3) copie automatiche giornaliere in IndexedDB
   const LS = 'tennisLog_pwa_v3';
-  const FIELDS = ['data','orario','formato','circolo','avversario','avversario2','compagno','superficie','eta','esperienza','tipo','set1','set2','set3','tb1','tb2','tb3','esito','note','createdAt','updatedAt'];
+  const FIELDS = ['data','orario','formato','circolo','avversario','avversario2','compagno','superficie','eta','esperienza','tipo','set1','set2','set3','tb1','tb2','tb3','stb3','esito','note','createdAt','updatedAt'];
   function normalize(m){
     const o = { id: String(m.id) };
     FIELDS.forEach(f => { if (m[f] != null && m[f] !== '') o[f] = (f === 'createdAt' || f === 'updatedAt') ? Number(m[f]) || 0 : String(m[f]).slice(0, 2000); });
@@ -681,6 +692,24 @@
     return m ? [Number(m[1]), Number(m[2])] : null;
   }
   const setsOf = m => [m.set1, m.set2, m.set3].map(parseSet).filter(Boolean);
+  // set con il loro numero (0,1,2), per non confondere i tie-break se un set è vuoto
+  const setsIdx = m => [m.set1, m.set2, m.set3].map((x, i) => { const p = parseSet(x); return p ? [p[0], p[1], i] : null; }).filter(Boolean);
+  const isStb = m => m.stb3 === '1' || (m.stb3 == null && (() => { const p = parseSet(m.set3); return p && (p[0] >= 10 || p[1] >= 10); })());
+  // punti del tie-break [miei, avversario]; i vecchi dati avevano solo i punti di chi perdeva
+  function tbOf(m, i){
+    const raw = m['tb' + (i + 1)]; if (!raw) return null;
+    const g = parseSet([m.set1, m.set2, m.set3][i]); if (!g) return null;
+    const t = String(raw).match(/^(\d{1,2})\s*[\/\-]\s*(\d{1,2})$/);
+    if (t) return [Number(t[1]), Number(t[2])];
+    const p = parseInt(raw, 10); if (isNaN(p)) return null;
+    const w = Math.max(7, p + 2);
+    return g[0] > g[1] ? [w, p] : [p, w];
+  }
+  function fmtSet(m, a, b, i){
+    if (i === 2 && isStb(m)) return '[' + a + '-' + b + ']';
+    const t = tbOf(m, i);
+    return a + '-' + b + (t ? '(' + t[0] + '-' + t[1] + ')' : '');
+  }
   const sortKey = m => (m.data || '') + ' ' + (m.orario || '00:00') + ' ' + String(m.createdAt || 0).padStart(15, '0');
   const byDateDesc = (a, b) => sortKey(b).localeCompare(sortKey(a));
   const oppKey = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -694,9 +723,9 @@
   ];
   function gamesOf(m){
     let sw = 0, sl = 0, gw = 0, gl = 0;
-    setsOf(m).forEach(([a, b], idx) => {
+    setsIdx(m).forEach(([a, b, idx]) => {
       if (a > b) sw++; else if (b > a) sl++;
-      if (!(idx === 2 && (a >= 10 || b >= 10))) { gw += a; gl += b; }
+      if (!(idx === 2 && isStb(m))) { gw += a; gl += b; }
     });
     return { sw, sl, gw, gl };
   }
@@ -766,16 +795,34 @@
     if (sug && !esitoManual) { fs.esito = sug; paintChoices(); }
     h.innerHTML = 'Set: <b>' + w + '–' + l + '</b>' + (sug && fs.esito !== sug ? ' · dal punteggio risulterebbe ' + lab(sug).toLowerCase() : '');
   }
+  let stb = false;
+  const TBI = ['tb1a','tb1b','tb2a','tb2b','tb3a','tb3b'];
   function paintTB(){
     for (let i = 1; i <= 3; i++) {
       const a = +$('s' + i + 'a').value, b = +$('s' + i + 'b').value, filled = $('s' + i + 'a').value !== '' && $('s' + i + 'b').value !== '';
-      const show = filled && ((a === 7 && b === 6) || (a === 6 && b === 7));
+      const show = filled && ((a === 7 && b === 6) || (a === 6 && b === 7)) && !(i === 3 && stb);
       $('tbr' + i).hidden = !show;
-      if (!show) $('tb' + i).value = '';
+      if (!show) { $('tb' + i + 'a').value = ''; $('tb' + i + 'b').value = ''; }
     }
   }
+  function paintStb(){
+    $('stb-btn').setAttribute('aria-pressed', String(stb));
+    $('hd3').textContent = stb ? 'Super TB' : '3° set';
+    $('quick-stb').hidden = !stb;
+    ['s3a','s3b'].forEach(id => $(id).setAttribute('aria-label', (stb ? 'Super tie-break, punti ' : '3° set, game ') + (id === 's3a' ? 'miei' : 'avversario')));
+  }
+  $('stb-btn').addEventListener('click', () => { stb = !stb; paintStb(); paintTB(); suggestEsito(); snapDraft(); });
   SC.forEach(id => $(id).addEventListener('input', () => { suggestEsito(); paintTB(); snapDraft(); }));
-  ['tb1','tb2','tb3'].forEach(id => $(id).addEventListener('input', snapDraft));
+  // Chi vince il tie-break fa almeno 7 punti e 2 di scarto: lo compilo da solo quando scrivi i punti di chi perde
+  TBI.forEach(id => $(id).addEventListener('input', () => {
+    const i = id[2], side = id[3], other = $('tb' + i + (side === 'a' ? 'b' : 'a'));
+    const ga = +$('s' + i + 'a').value, gb = +$('s' + i + 'b').value;
+    const iWonSet = ga > gb, editedIsLoser = (side === 'a') !== iWonSet;
+    const v = parseInt($(id).value, 10);
+    if (editedIsLoser && !isNaN(v) && (other.value === '' || other.dataset.auto === '1')) { other.value = Math.max(7, v + 2); other.dataset.auto = '1'; }
+    $(id).dataset.auto = '';
+    snapDraft();
+  }));
   let focusSet = 0;
   SC.forEach(id => $(id).addEventListener('focus', () => { focusSet = Number(id[1]); }));
   const QW = [[6,0],[6,1],[6,2],[6,3],[6,4],[7,5],[7,6]];
@@ -789,11 +836,21 @@
     } else {
       const [a, c] = b.dataset.q.split('-');
       let i = focusSet && (empty(focusSet) || document.activeElement === $('s' + focusSet + 'a') || document.activeElement === $('s' + focusSet + 'b')) ? focusSet : 0;
-      if (!i) { i = [1, 2, 3].find(empty) || 0; }
-      if (!i) return toast('I tre set sono già pieni: tocca “Cancella” per correggere');
+      if (stb && i === 3) i = 0;
+      if (!i) { i = (stb ? [1, 2] : [1, 2, 3]).find(empty) || 0; }
+      if (!i) return toast(stb ? 'I primi due set sono già pieni: tocca “Cancella” per correggere' : 'I tre set sono già pieni: tocca “Cancella” per correggere');
       $('s' + i + 'a').value = a; $('s' + i + 'b').value = c;
       focusSet = 0;
     }
+    suggestEsito(); paintTB(); snapDraft();
+  });
+
+  const QS = [[10,0],[10,1],[10,2],[10,3],[10,4],[10,5],[10,6],[10,7],[10,8],[11,9],[12,10]];
+  $('qs-w').innerHTML = QS.map(([a, b]) => '<button type="button" class="qk w" data-s="' + a + '-' + b + '">' + a + '-' + b + '</button>').join('');
+  $('qs-l').innerHTML = QS.map(([a, b]) => '<button type="button" class="qk l" data-s="' + b + '-' + a + '">' + b + '-' + a + '</button>').join('');
+  $('quick-stb').addEventListener('click', e => {
+    const b = e.target.closest('[data-s]'); if (!b) return;
+    const [a, c] = b.dataset.s.split('-'); $('s3a').value = a; $('s3b').value = c;
     suggestEsito(); paintTB(); snapDraft();
   });
 
@@ -829,8 +886,9 @@
     $('form').reset();
     $('f-data').value = todayISO();
     fs = FS0();
-    esitoManual = false; editingId = null; focusSet = 0;
-    paintChoices(); paintFormat(); paintTB();
+    esitoManual = false; editingId = null; focusSet = 0; stb = false;
+    TBI.forEach(id => { $(id).dataset.auto = ''; });
+    paintChoices(); paintFormat(); paintStb(); paintTB();
     $('esito-hint').textContent = ''; $('h2h-hint').textContent = ''; $('who-b').textContent = 'Avv.';
     $('btn-save').textContent = 'Salva partita';
     $('btn-cancel').hidden = true; $('edit-banner').classList.remove('on');
@@ -848,8 +906,9 @@
     [m.set1, m.set2, m.set3].forEach((s, i) => { const p = parseSet(s); if (p) { $('s' + (i + 1) + 'a').value = p[0]; $('s' + (i + 1) + 'b').value = p[1]; } });
     fs = { formato: m.formato || 'SINGOLO', superficie: m.superficie || null, eta: m.eta || null, tipo: m.tipo || null, esito: m.esito === 'PAREGGIO' ? 'INTERROTTA' : (m.esito || null) };
     esitoManual = true;
+    stb = isStb(m) && !!m.set3; paintStb();
     paintChoices(); paintFormat(); suggestEsito(); paintTB(); showH2HHint();
-    ['tb1','tb2','tb3'].forEach(k => { if (m[k]) $(k).value = m[k]; });
+    [0, 1, 2].forEach(i => { const t = tbOf(m, i); if (t && !$('tbr' + (i + 1)).hidden) { $('tb' + (i + 1) + 'a').value = t[0]; $('tb' + (i + 1) + 'b').value = t[1]; } });
     $('btn-save').textContent = 'Salva modifiche';
     $('btn-cancel').hidden = false; $('edit-banner').classList.add('on');
     switchView('partita');
@@ -857,6 +916,11 @@
   }
   $('btn-cancel').addEventListener('click', () => { resetForm(); switchView('storico'); });
 
+  function tbVal(i){
+    if ($('tbr' + i).hidden) return '';
+    const a = $('tb' + i + 'a').value.trim(), b = $('tb' + i + 'b').value.trim();
+    return a !== '' && b !== '' ? a + '/' + b : '';
+  }
   $('form').addEventListener('submit', e => {
     e.preventDefault();
     const avv = $('f-avv').value.trim(), data = $('f-data').value;
@@ -877,7 +941,7 @@
       superficie: fs.superficie, eta: fs.eta, esperienza: expRaw === '' ? '' : String(Number(expRaw)), tipo: fs.tipo || '',
       formato: fs.formato || 'SINGOLO', circolo: $('f-circolo').value.trim(),
       compagno: fs.formato === 'DOPPIO' ? $('f-comp').value.trim() : '', avversario2: fs.formato === 'DOPPIO' ? $('f-avv2').value.trim() : '',
-      tb1: $('tbr1').hidden ? '' : $('tb1').value.trim(), tb2: $('tbr2').hidden ? '' : $('tb2').value.trim(), tb3: $('tbr3').hidden ? '' : $('tb3').value.trim(),
+      tb1: tbVal(1), tb2: tbVal(2), tb3: tbVal(3), stb3: stb && sets[2] ? '1' : '0',
       set1: sets[0], set2: sets[1], set3: sets[2],
       esito: fs.esito, note: $('f-note').value.trim()
     });
@@ -888,20 +952,21 @@
 
   /* Bozza: sopravvive se chiudi l'app a metà */
   const DRAFT = 'tennisLog_pwa_draft';
-  const DRAFT_IDS = ['f-data','f-orario','f-avv','f-exp','f-note','f-circolo','f-comp','f-avv2','tb1','tb2','tb3'].concat(SC);
-  function getDraft(){ const f = {}; DRAFT_IDS.forEach(id => f[id] = $(id).value); return { f, fs, esitoManual, editingId }; }
+  const DRAFT_IDS = ['f-data','f-orario','f-avv','f-exp','f-note','f-circolo','f-comp','f-avv2'].concat(SC);
+  function getDraft(){ const f = {}; DRAFT_IDS.forEach(id => f[id] = $(id).value); TBI.forEach(id => f[id] = $(id).value); return { f, fs, esitoManual, editingId, stb }; }
   function snapDraft(){ try { localStorage.setItem(DRAFT, JSON.stringify(getDraft())); } catch (e) {} }
   function clearDraft(){ try { localStorage.removeItem(DRAFT); } catch (e) {} }
   function restoreDraft(d){
     if (!d || !d.f) return;
-    const any = ['f-avv','f-note','f-exp'].concat(SC).some(id => d.f[id]) || d.editingId;
+    const any = ['f-avv','f-note','f-exp','f-circolo'].concat(SC).some(id => d.f[id]) || d.editingId;
     if (!any) return;
     if (d.editingId && store.matches[d.editingId]) loadIntoForm(store.matches[d.editingId]);
     Object.keys(d.f).forEach(id => { if ($(id)) $(id).value = d.f[id]; });
     fs = Object.assign(FS0(), d.fs || {});
     esitoManual = !!d.esitoManual;
     paintChoices(); paintFormat(); suggestEsito(); showH2HHint();
-    for (let i = 1; i <= 3; i++) { const v = d.f['tb' + i]; paintTB(); if (v && !$('tbr' + i).hidden) $('tb' + i).value = v; }
+    stb = !!d.stb; paintStb(); paintTB();
+    TBI.forEach(id => { if (d.f[id] && !$('tbr' + id[2]).hidden) $(id).value = d.f[id]; });
   }
 
   /* ================= Testata ================= */
@@ -932,20 +997,26 @@
   function matchCard(m){
     const sets = setsOf(m);
     const iWin = m.esito === 'VITTORIA', oWin = m.esito === 'SCONFITTA';
-    const tbs = [m.tb1, m.tb2, m.tb3].filter((x, i) => [m.set1, m.set2, m.set3][i]);
-    const cells = side => sets.length
-      ? sets.map(([a, b], i) => { const mine = side === 0 ? a : b, other = side === 0 ? b : a; const tb = (mine === 6 && other === 7 && tbs[i]) ? '<sup>' + esc(tbs[i]) + '</sup>' : ''; return '<span class="g' + (mine > other ? ' hi' : '') + '">' + mine + tb + '</span>'; }).join('')
+    const sx = setsIdx(m), stbM = isStb(m);
+    const cells = side => sx.length
+      ? sx.map(([a, b, i]) => {
+          const mine = side === 0 ? a : b, other = side === 0 ? b : a;
+          const st = i === 2 && stbM;
+          const t = st ? null : tbOf(m, i);
+          const sup = t ? '<sup>' + (side === 0 ? t[0] : t[1]) + '</sup>' : '';
+          return '<span class="g' + (mine > other ? ' hi' : '') + (st ? ' stb' : '') + '">' + mine + sup + '</span>';
+        }).join('')
       : '<span class="g">–</span>';
     const meName = 'Io' + (isDbl(m) && m.compagno ? ' e ' + esc(m.compagno) : '');
     const oppName = '<span class="lnk" data-sheet="' + esc(m.avversario) + '">' + esc(m.avversario) + '</span>' + (isDbl(m) && m.avversario2 ? ' / <span class="lnk" data-sheet="' + esc(m.avversario2) + '">' + esc(m.avversario2) + '</span>' : '');
     const res = iWin ? 'V' : oWin ? 'S' : (m.esito === 'PAREGGIO' ? 'P' : 'I');
     const exp = expNum(m);
-    const info = [isDbl(m) ? 'Doppio' : '', m.circolo || '', lab(m.eta), exp != null ? exp + (exp === 1 ? ' anno' : ' anni') + ' di esperienza' : '', lab(m.tipo)].filter(Boolean).map(esc).join(' · ');
+    const info = [isDbl(m) ? 'Doppio' : '', stbM && m.set3 ? 'Super tie-break al 3°' : '', m.circolo || '', lab(m.eta), exp != null ? exp + (exp === 1 ? ' anno' : ' anni') + ' di esperienza' : '', lab(m.tipo)].filter(Boolean).map(esc).join(' · ');
     return '<div class="match" data-e="' + esc(m.esito) + '">' +
       '<div class="m-head"><span class="surf" data-v="' + esc(m.superficie) + '"><i></i>' + esc(lab(m.superficie)) + '</span><span>' + esc(dayLabel(m.data)) + (m.orario ? ' · ' + esc(m.orario) : '') + '</span>' +
         '<span class="acts"><button class="icon" type="button" data-edit="' + esc(m.id) + '" aria-label="Modifica partita">' + ICON.edit + '</button>' +
         '<button class="icon del" type="button" data-del="' + esc(m.id) + '" aria-label="Elimina partita">' + ICON.del + '</button></span></div>' +
-      '<div class="sb" style="--n:' + Math.max(sets.length, 1) + '">' +
+      '<div class="sb" style="--n:' + Math.max(sx.length, 1) + '">' +
         '<div class="p' + (iWin ? ' win' : '') + '"><i></i><span>' + meName + '</span></div>' + cells(0) + '<div class="res" aria-label="' + esc(lab(m.esito)) + '">' + res + '</div>' +
         '<div class="p' + (oWin ? ' win' : '') + '"><i></i><span>' + oppName + '</span></div>' + cells(1) +
       '</div>' +
@@ -1053,7 +1124,7 @@
       '<div class="kv"><div><b>' + g.sw + '–' + g.sl + '</b>Set</div><div><b>' + g.gw + '–' + g.gl + '</b>Game</div><div><b>' + ms.length + '</b>Partite</div></div>' +
       (sup ? '<p style="margin:12px 0 4px">' + sup + '</p>' : '') +
       '<div style="margin-top:12px">' + ms.map(m => {
-        const sc = setsOf(m).map((p, i) => p[0] + '-' + p[1] + ([m.tb1, m.tb2, m.tb3][i] ? '(' + [m.tb1, m.tb2, m.tb3][i] + ')' : '')).join(' ');
+        const sc = setsIdx(m).map(([a, b, i]) => fmtSet(m, a, b, i)).join(' ');
         const cl = m.esito === 'VITTORIA' ? 'w' : m.esito === 'SCONFITTA' ? 'l' : '';
         return '<div class="mini"><span>' + esc(fmtDate(m.data)) + ' · ' + esc(lab(m.superficie)) + (isDbl(m) ? ' · doppio' : '') + '</span><b class="' + cl + '">' + esc(sc || lab(m.esito)) + '</b></div>';
       }).join('') + '</div>' +
@@ -1174,6 +1245,7 @@
     return xlsxP;
   }
   const toDate = iso => { const p = (iso || '').split('-').map(Number); return p.length === 3 && p[0] ? new Date(p[0], p[1] - 1, p[2]) : (iso || ''); };
+  function cellSet(m, i){ const p = parseSet([m.set1, m.set2, m.set3][i]); return p ? fmtSet(m, p[0], p[1], i) : ''; }
   let xlsxBusy = false;
   async function exportXlsx(){
     if (xlsxBusy) return;
@@ -1188,7 +1260,7 @@
           'Data': toDate(m.data), 'Ora': m.orario || '', 'Formato': isDbl(m) ? 'Doppio' : 'Singolare', 'Circolo': m.circolo || '', 'Avversario': m.avversario || '', 'Secondo avversario': m.avversario2 || '', 'Compagno': m.compagno || '',
           'Età avversario': lab(m.eta), 'Anni esperienza avversario': exp == null ? '' : exp,
           'Superficie': lab(m.superficie), 'Tipo': lab(m.tipo),
-          '1° set': s[0] ? s[0][0] + '-' + s[0][1] + (m.tb1 ? '(' + m.tb1 + ')' : '') : '', '2° set': s[1] ? s[1][0] + '-' + s[1][1] + (m.tb2 ? '(' + m.tb2 + ')' : '') : '', '3° set': s[2] ? s[2][0] + '-' + s[2][1] + (m.tb3 ? '(' + m.tb3 + ')' : '') : '',
+          '1° set': cellSet(m, 0), '2° set': cellSet(m, 1), '3° set': cellSet(m, 2), 'Super tie-break': isStb(m) && m.set3 ? 'Sì' : '',
           'Risultato': lab(m.esito), 'Set vinti': g.sw, 'Set persi': g.sl, 'Game vinti': g.gw, 'Game persi': g.gl, 'Note': m.note || ''
         };
       });
@@ -1378,7 +1450,7 @@
 
   /* ================= Avvio ================= */
   $('f-data').value = todayISO();
-  paintChoices(); paintFormat(); paintFreq();
+  paintChoices(); paintFormat(); paintStb(); paintFreq();
   try { restoreDraft(JSON.parse(localStorage.getItem(DRAFT) || 'null')); } catch (e) {}
   renderAll();
 }
