@@ -44,7 +44,7 @@
   button{cursor:pointer}
   .app{max-width:560px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
 
-  .hero{color:var(--hero-ink);position:relative;overflow:hidden;background:linear-gradient(180deg,var(--court-2),var(--court));padding:calc(14px + var(--safe-top)) 18px 20px;border-bottom:3px solid var(--hero-line)}
+  .hero{color:var(--hero-ink);position:relative;overflow:hidden;background:linear-gradient(180deg,var(--court-2),var(--court));padding:calc(14px + var(--safe-top)) 18px 14px;border-bottom:3px solid var(--hero-line)}
   .hero svg.court{position:absolute;inset:0;width:100%;height:100%;opacity:.22;pointer-events:none}
   .hero-top{position:relative;display:flex;align-items:center;gap:10px}
   .logo{width:34px;height:34px;flex-shrink:0}
@@ -286,10 +286,6 @@
       <div class="brand">Tennis Log</div>
       <button class="sync" id="sync" data-s="wait" type="button" aria-label="Stato del salvataggio"><i></i><span id="sync-t">Salvataggio…</span></button>
       <button class="fs-btn" id="fs-btn" type="button" aria-label="Schermo intero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path id="fs-ico" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-    </div>
-    <div class="record">
-      <div class="rec-main" aria-label="Vittorie e sconfitte"><span id="h-v">0</span><span class="s">–</span><span id="h-s">0</span></div>
-      <div class="rec-side" id="h-side"><b>Stagione</b>vinte – perse</div>
     </div>
   </header>
 
@@ -971,6 +967,7 @@
 
   /* ================= Testata ================= */
   function renderHero(){
+    if (!$('h-v')) return;
     const y = todayISO().slice(0, 4);
     let ms = allMatches().filter(m => yearOf(m) === y), label = 'Stagione ' + y;
     if (!ms.length && allMatches().length) { ms = allMatches(); label = 'Totale'; }
