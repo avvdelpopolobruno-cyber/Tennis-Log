@@ -1,5 +1,5 @@
 // Tennis Log: lavora anche senza rete. I dati delle partite NON passano di qui (stanno nel telefono).
-const CACHE = 'tennislog-v9';
+const CACHE = 'tennislog-v10';
 const SHELL = ['./', './index.html', './manifest.json', './xlsx.full.min.js', './icon-192.png', './icon-512.png', './icon-192-maskable.png', './icon-512-maskable.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

@@ -254,6 +254,17 @@
   .goal-h b{font-family:var(--num);font-size:24px}
   .goal-h span{color:var(--dim);font-size:13.5px}
   .goal-h input{margin-left:auto;width:84px;min-height:40px;text-align:center;font-family:var(--num);font-size:19px;font-weight:700;padding:4px}
+  .gsec{padding:14px 0;border-top:1px solid var(--line)}.gsec:first-child{padding-top:0;border-top:none}.gsec:last-child{padding-bottom:0}
+  .gsec-t{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin-bottom:8px}
+  .goal-sub{font-size:13px;color:var(--dim);margin-top:6px;line-height:1.4}
+  .goal-sub b{color:var(--acc-text)}
+  .hist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .hchip{display:inline-flex;align-items:center;gap:4px;font-size:13px;padding:2px 4px 2px 10px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
+  .hchip b{font-family:var(--num);font-size:16px;color:var(--chalk)}
+  .hchip button{background:none;border:none;color:var(--faint);font-size:16px;min-width:30px;min-height:30px}
+  .addrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;gap:6px;margin-top:10px}
+  .addrow input{min-height:42px;padding:6px 8px;font-size:15px}
+  .addrow button{min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--panel-2);color:var(--acc-text);font-weight:700;padding:0 12px}
   .pbar{height:14px;border-radius:8px;background:var(--bg);overflow:hidden}
   .pbar i{display:block;height:100%;background:var(--ball);border-radius:8px}
   .opp-sheet{max-height:86vh;overflow:auto}
@@ -330,6 +341,25 @@
             <button type="button" class="choice" data-v="CAMPIONATO" aria-pressed="false">Campionato</button>
           </div>
         </div>
+        <div id="torneo-box" hidden>
+          <div class="field">
+            <label for="f-torneo">Nome del torneo</label>
+            <input type="text" id="f-torneo" list="torn-list" placeholder="Es. Open di primavera">
+            <datalist id="torn-list"></datalist>
+          </div>
+          <div class="field">
+            <span class="lbl">Turno</span>
+            <div class="choices" data-k="turno">
+              <button type="button" class="choice" data-v="GIRONE" aria-pressed="false">Girone</button>
+              <button type="button" class="choice" data-v="PRIMO" aria-pressed="false">1° turno</button>
+              <button type="button" class="choice" data-v="SECONDO" aria-pressed="false">2° turno</button>
+              <button type="button" class="choice" data-v="OTTAVI" aria-pressed="false">Ottavi</button>
+              <button type="button" class="choice" data-v="QUARTI" aria-pressed="false">Quarti</button>
+              <button type="button" class="choice" data-v="SEMI" aria-pressed="false">Semifinale</button>
+              <button type="button" class="choice" data-v="FINALE" aria-pressed="false">Finale</button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div class="card">
@@ -363,6 +393,14 @@
             <input type="number" id="f-exp" inputmode="numeric" min="0" max="80" placeholder="–">
             <span>da quanti anni gioca a tennis (facoltativo)</span>
           </div>
+        </div>
+        <div class="field">
+          <label for="f-class">Classifica FITP</label>
+          <div class="exp">
+            <input type="text" id="f-class" list="class-list" autocapitalize="characters" placeholder="–">
+            <span>es. 4.3 o NC (facoltativo)</span>
+          </div>
+          <datalist id="class-list"></datalist>
         </div>
       </div>
 
@@ -562,6 +600,7 @@
   const LABEL = {
     ERBA:'Erba', TERRA:'Terra', CEMENTO:'Cemento',
     OVER:'Over', UNDER:'Under', NESSUNO:'Nessuno',
+    GIRONE:'Girone', PRIMO:'1° turno', SECONDO:'2° turno', OTTAVI:'Ottavi', QUARTI:'Quarti', SEMI:'Semifinale', FINALE:'Finale',
     AMICHEVOLE:'Amichevole', TORNEO:'Torneo', CAMPIONATO:'Campionato',
     VITTORIA:'Vittoria', SCONFITTA:'Sconfitta', INTERROTTA:'Interrotta', PAREGGIO:'Pareggio'
   };
@@ -572,7 +611,7 @@
   /* ================= Salvataggio sul telefono: doppia copia + copie automatiche ================= */
   // 1) localStorage (immediato)  2) IndexedDB (più robusto)  3) copie automatiche giornaliere in IndexedDB
   const LS = 'tennisLog_pwa_v3';
-  const FIELDS = ['data','orario','formato','circolo','avversario','avversario2','compagno','superficie','eta','esperienza','tipo','set1','set2','set3','tb1','tb2','tb3','stb2','stb3','esito','note','createdAt','updatedAt'];
+  const FIELDS = ['data','orario','formato','circolo','avversario','avversario2','compagno','superficie','eta','esperienza','classAvv','tipo','torneo','turno','set1','set2','set3','tb1','tb2','tb3','stb2','stb3','esito','note','createdAt','updatedAt'];
   function normalize(m){
     const o = { id: String(m.id) };
     FIELDS.forEach(f => { if (m[f] != null && m[f] !== '') o[f] = (f === 'createdAt' || f === 'updatedAt') ? Number(m[f]) || 0 : String(m[f]).slice(0, 2000); });
@@ -580,7 +619,7 @@
     return o;
   }
   const validId = id => typeof id === 'string' && /^[A-Za-z0-9_\-.~:@+]{1,150}$/.test(id);
-  const blank = () => ({ rev: 0, matches: {}, lastBackup: null, backupN: 0, freq: 14, snooze: 0, obiettivi: {} });
+  const blank = () => ({ rev: 0, matches: {}, lastBackup: null, backupN: 0, freq: 14, snooze: 0, obiettivi: {}, fitp: [], tpra: [] });
 
   function readLS(){
     try { const s = JSON.parse(localStorage.getItem(LS) || 'null'); if (s && s.matches) return Object.assign(blank(), s); } catch (e) {}
@@ -761,20 +800,39 @@
   }
 
   /* ================= Modulo partita ================= */
-  const FS0 = () => ({ formato: 'SINGOLO', superficie: null, eta: null, tipo: null, esito: null });
+  const FS0 = () => ({ formato: 'SINGOLO', superficie: null, eta: null, tipo: null, turno: null, esito: null });
   let fs = FS0();
   let esitoManual = false, editingId = null;
   document.querySelectorAll('#form .choices').forEach(g => {
     g.addEventListener('click', e => {
       const b = e.target.closest('.choice'); if (!b) return;
       const k = g.dataset.k;
-      fs[k] = (fs[k] === b.dataset.v && k === 'tipo') ? null : b.dataset.v;
+      fs[k] = (fs[k] === b.dataset.v && (k === 'tipo' || k === 'turno')) ? null : b.dataset.v;
       if (k === 'formato') paintFormat();
       if (k === 'esito') esitoManual = true;
       paintChoices(); snapDraft();
     });
   });
   const isDbl = m => (m.formato || 'SINGOLO') === 'DOPPIO';
+  /* Classifica FITP: numero più basso = giocatore più forte (2.8 batte 3.1, 4.NC è l'ultima) */
+  function normRank(v){
+    let s = String(v || '').trim().toUpperCase().replace(',', '.').replace(/\s+/g, '');
+    if (!s) return '';
+    if (s === 'NC' || s === '4NC' || s === '4.NC') return '4.NC';
+    return /^[1-4](\.\d{1,2})?$/.test(s) ? s : null;
+  }
+  function rankKey(v){
+    const s = normRank(v); if (!s) return null;
+    if (s === '4.NC') return 4.99;
+    const [c, d] = s.split('.'); return Number(c) + (d ? Number(d) / 100 : 0);
+  }
+  const byData = (a, b) => (a.data || '').localeCompare(b.data || '');
+  function myRankAt(date){
+    const h = (store.fitp || []).slice().sort(byData); if (!h.length) return null;
+    let cur = h[0]; h.forEach(e => { if ((e.data || '') <= date) cur = e; });
+    return rankKey(cur.v);
+  }
+  const RANKS = ['1', '2.1','2.2','2.3','2.4','2.5','2.6','2.7','2.8', '3.1','3.2','3.3','3.4','3.5', '4.1','4.2','4.3','4.4','4.5','4.6','4.NC'];
   function paintFormat(){
     const d = fs.formato === 'DOPPIO';
     $('form').classList.toggle('is-dbl', d);
@@ -782,6 +840,7 @@
     $('lbl-avv').textContent = d ? 'Primo avversario' : 'Nome e cognome';
   }
   function paintChoices(){
+    $('torneo-box').hidden = fs.tipo !== 'TORNEO';
     document.querySelectorAll('#form .choices').forEach(g => {
       g.querySelectorAll('.choice').forEach(b => b.setAttribute('aria-pressed', String(fs[g.dataset.k] === b.dataset.v)));
     });
@@ -890,7 +949,8 @@
     if (editingId) return;
     const ms = prevOf($('f-avv').value);
     if (!ms.length) return;
-    const withEta = ms.find(m => m.eta), withExp = ms.find(m => expNum(m) != null);
+    const withEta = ms.find(m => m.eta), withExp = ms.find(m => expNum(m) != null), withCl = ms.find(m => m.classAvv);
+    if ($('f-class').value === '' && withCl) $('f-class').value = withCl.classAvv;
     if (!fs.eta && withEta) fs.eta = withEta.eta;
     if ($('f-exp').value === '' && withExp) {
       const yrs = Math.max(0, Number(todayISO().slice(0, 4)) - (Number(yearOf(withExp)) || Number(todayISO().slice(0, 4))));
@@ -900,7 +960,7 @@
   }
   $('f-avv').addEventListener('input', () => { showH2HHint(); snapDraft(); });
   $('f-avv').addEventListener('change', () => { autofillOpponent(); snapDraft(); });
-  ['f-data','f-orario','f-note','f-exp','f-circolo','f-comp','f-avv2'].forEach(id => $(id).addEventListener('input', snapDraft));
+  ['f-data','f-orario','f-note','f-exp','f-circolo','f-comp','f-avv2','f-class','f-torneo'].forEach(id => $(id).addEventListener('input', snapDraft));
 
   function resetForm(){
     $('form').reset();
@@ -923,8 +983,9 @@
     $('f-exp').value = m.esperienza || '';
     $('f-note').value = m.note || '';
     $('f-circolo').value = m.circolo || ''; $('f-comp').value = m.compagno || ''; $('f-avv2').value = m.avversario2 || '';
+    $('f-class').value = m.classAvv || ''; $('f-torneo').value = m.torneo || '';
     [m.set1, m.set2, m.set3].forEach((s, i) => { const p = parseSet(s); if (p) { $('s' + (i + 1) + 'a').value = p[0]; $('s' + (i + 1) + 'b').value = p[1]; } });
-    fs = { formato: m.formato || 'SINGOLO', superficie: m.superficie || null, eta: m.eta || null, tipo: m.tipo || null, esito: m.esito === 'PAREGGIO' ? 'INTERROTTA' : (m.esito || null) };
+    fs = { formato: m.formato || 'SINGOLO', superficie: m.superficie || null, eta: m.eta || null, tipo: m.tipo || null, turno: m.turno || null, esito: m.esito === 'PAREGGIO' ? 'INTERROTTA' : (m.esito || null) };
     esitoManual = true;
     stb = { 2: isStbAt(m, 1) && !!m.set2, 3: isStbAt(m, 2) && !!m.set3 }; paintStb();
     paintChoices(); paintFormat(); suggestEsito(); paintTB(); showH2HHint();
@@ -950,6 +1011,8 @@
     if (!fs.eta) return toast("Scegli l'età dell'avversario");
     const expRaw = $('f-exp').value.trim();
     if (expRaw !== '' && !(/^\d{1,2}$/.test(expRaw))) return toast('Anni di esperienza: scrivi un numero da 0 a 80');
+    const clRaw = normRank($('f-class').value);
+    if (clRaw === null) return toast('Classifica FITP: scrivi ad esempio 4.3, 3.5 o NC');
     const sets = readSets();
     if (sets.includes('INCOMPLETO')) return toast('Completa il punteggio del set (tuo e dell\'avversario)');
     if (!fs.esito) return toast('Scegli il risultato');
@@ -959,7 +1022,8 @@
       createdAt: prev ? prev.createdAt : 0,
       data, orario: $('f-orario').value, avversario: avv,
       superficie: fs.superficie, eta: fs.eta, esperienza: expRaw === '' ? '' : String(Number(expRaw)), tipo: fs.tipo || '',
-      formato: fs.formato || 'SINGOLO', circolo: $('f-circolo').value.trim(),
+      formato: fs.formato || 'SINGOLO', circolo: $('f-circolo').value.trim(), classAvv: clRaw,
+      torneo: fs.tipo === 'TORNEO' ? $('f-torneo').value.trim() : '', turno: fs.tipo === 'TORNEO' ? (fs.turno || '') : '',
       compagno: fs.formato === 'DOPPIO' ? $('f-comp').value.trim() : '', avversario2: fs.formato === 'DOPPIO' ? $('f-avv2').value.trim() : '',
       tb1: tbVal(1), tb2: tbVal(2), tb3: tbVal(3), stb2: stb[2] && sets[1] ? '1' : '0', stb3: stb[3] && sets[2] ? '1' : '0',
       set1: sets[0], set2: sets[1], set3: sets[2],
@@ -972,7 +1036,7 @@
 
   /* Bozza: sopravvive se chiudi l'app a metà */
   const DRAFT = 'tennisLog_pwa_draft';
-  const DRAFT_IDS = ['f-data','f-orario','f-avv','f-exp','f-note','f-circolo','f-comp','f-avv2'].concat(SC);
+  const DRAFT_IDS = ['f-data','f-orario','f-avv','f-exp','f-note','f-circolo','f-comp','f-avv2','f-class','f-torneo'].concat(SC);
   function getDraft(){ const f = {}; DRAFT_IDS.forEach(id => f[id] = $(id).value); TBI.forEach(id => f[id] = $(id).value); return { f, fs, esitoManual, editingId, stb }; }
   function snapDraft(){ try { localStorage.setItem(DRAFT, JSON.stringify(getDraft())); } catch (e) {} }
   function clearDraft(){ try { localStorage.removeItem(DRAFT); } catch (e) {} }
@@ -1032,7 +1096,7 @@
     const oppName = '<span class="lnk" data-sheet="' + esc(m.avversario) + '">' + esc(m.avversario) + '</span>' + (isDbl(m) && m.avversario2 ? ' / <span class="lnk" data-sheet="' + esc(m.avversario2) + '">' + esc(m.avversario2) + '</span>' : '');
     const res = iWin ? 'V' : oWin ? 'S' : (m.esito === 'PAREGGIO' ? 'P' : 'I');
     const exp = expNum(m);
-    const info = [isDbl(m) ? 'Doppio' : '', stbL.length ? 'Tie-break al posto del ' + stbL.map(i => (i + 1) + '°').join(' e del ') + ' set' : '', m.circolo || '', lab(m.eta), exp != null ? exp + (exp === 1 ? ' anno' : ' anni') + ' di esperienza' : '', lab(m.tipo)].filter(Boolean).map(esc).join(' · ');
+    const info = [isDbl(m) ? 'Doppio' : '', stbL.length ? 'Tie-break al posto del ' + stbL.map(i => (i + 1) + '°').join(' e del ') + ' set' : '', m.tipo === 'TORNEO' && (m.torneo || m.turno) ? [m.torneo, lab(m.turno)].filter(Boolean).join(', ') : '', m.circolo || '', m.classAvv ? 'Classifica ' + m.classAvv : '', lab(m.eta), exp != null ? exp + (exp === 1 ? ' anno' : ' anni') + ' di esperienza' : '', lab(m.tipo)].filter(Boolean).map(esc).join(' · ');
     return '<div class="match" data-e="' + esc(m.esito) + '">' +
       '<div class="m-head"><span class="surf" data-v="' + esc(m.superficie) + '"><i></i>' + esc(lab(m.superficie)) + '</span><span>' + esc(dayLabel(m.data)) + (m.orario ? ' · ' + esc(m.orario) : '') + '</span>' +
         '<span class="acts"><button class="icon" type="button" data-edit="' + esc(m.id) + '" aria-label="Modifica partita">' + ICON.edit + '</button>' +
@@ -1085,29 +1149,108 @@
   $('fmts').addEventListener('click', e => { const b = e.target.closest('.choice'); if (!b) return; statFmt = b.dataset.f; renderStats(); });
 
   /* Obiettivi stagionali */
+  const TURNI_AVANTI = ['QUARTI', 'SEMI', 'FINALE'];
+  const fmtNum = v => String(v).replace('.', ',');
+  function tbStats(ms){
+    let v = 0, n = 0;
+    ms.forEach(m => setsIdx(m).forEach(([a, b, i]) => {
+      if (isStbAt(m, i) || (a === 7 && b === 6) || (a === 6 && b === 7)) { n++; if (a > b) v++; }
+    }));
+    return { v, n };
+  }
+  function torneiOf(ms){
+    const t = {};
+    ms.filter(m => m.tipo === 'TORNEO').forEach(m => {
+      const k = oppKey(m.torneo) || ('_' + m.id);
+      const o = t[k] = t[k] || { avanti: false, vinto: false };
+      if (TURNI_AVANTI.includes(m.turno)) o.avanti = true;
+      if (m.turno === 'FINALE' && m.esito === 'VITTORIA') o.vinto = true;
+    });
+    const l = Object.values(t);
+    return { n: l.length, avanti: l.filter(x => x.avanti).length, vinti: l.filter(x => x.vinto).length };
+  }
   function renderGoals(){
     const y = statYear || todayISO().slice(0, 4);
     $('goal-title').textContent = 'Obiettivi ' + y;
     const g = (store.obiettivi || {})[y] || {};
     const ms = allMatches().filter(m => yearOf(m) === y);
     const c = count(ms);
-    const row = (key, label, val) => {
+    const inp = (key, label, target, mode) => '<input type="' + (mode === 'int' ? 'number' : 'text') + '" inputmode="' + (mode === 'int' ? 'numeric' : 'decimal') + '"' + (mode === 'rank' ? ' list="class-list" autocapitalize="characters"' : '') + ' data-goal="' + key + '" data-mode="' + mode + '" value="' + esc(target == null ? '' : String(mode === 'tpra' ? fmtNum(target) : target)) + '" placeholder="–" aria-label="Obiettivo ' + esc(label) + '">';
+    const bar = p => '<div class="pbar"><i style="width:' + Math.max(0, Math.min(100, p)) + '%"></i></div>';
+    const row = (key, label, val, sub, shown) => {
       const target = Number(g[key]) || 0;
-      const p = target ? Math.min(100, Math.round(val / target * 100)) : 0;
-      return '<div class="goal"><div class="goal-h"><b>' + val + (target ? '/' + target : '') + '</b><span>' + label + (target && val >= target ? ' · raggiunto!' : '') + '</span>' +
-        '<input type="number" inputmode="numeric" min="0" max="999" data-goal="' + key + '" value="' + (target || '') + '" placeholder="–" aria-label="Obiettivo ' + label + '"></div>' +
-        '<div class="pbar"><i style="width:' + p + '%"></i></div></div>';
+      const p = target ? Math.round(val / target * 100) : 0;
+      return '<div class="goal"><div class="goal-h"><b>' + (shown != null ? shown : val) + (target ? '/' + target : '') + '</b><span>' + label + (target && val >= target ? ' · raggiunto!' : '') + '</span>' + inp(key, label, target || '', 'int') + '</div>' + bar(p) + (sub ? '<div class="goal-sub">' + sub + '</div>' : '') + '</div>';
     };
-    $('st-goal').innerHTML = row('v', 'partite vinte', c.v) + row('n', 'partite giocate', c.n);
+    const hist = k => {
+      const h = (store[k] || []).slice().sort(byData);
+      return '<div class="hist">' + (h.length ? h.map(e => '<span class="hchip"><b>' + esc(k === 'tpra' ? fmtNum(e.v) : e.v) + '</b>' + esc(fmtDate(e.data)) + '<button type="button" data-delh="' + k + '" data-id="' + esc(e.id) + '" aria-label="Elimina">×</button></span>').join('') : '<span class="none">Nessun aggiornamento ancora</span>') + '</div>' +
+        '<div class="addrow"><input type="text" inputmode="decimal" id="new-' + k + '"' + (k === 'fitp' ? ' list="class-list" autocapitalize="characters" placeholder="Es. 4.3"' : ' placeholder="Es. 3,5"') + ' aria-label="Nuovo valore"><input type="date" id="newd-' + k + '" value="' + todayISO() + '" aria-label="Data"><button type="button" data-addh="' + k + '">Aggiungi</button></div>';
+    };
+    const last = k => { const h = (store[k] || []).slice().sort(byData); return h.length ? h[h.length - 1].v : null; };
+
+    // 1. Classifica FITP
+    const fAtt = last('fitp'), fT = g.fitp || '';
+    const fOk = fAtt && fT && rankKey(fAtt) <= rankKey(fT);
+    let html = '<div class="gsec"><div class="gsec-t">Classifica FITP</div><div class="goal-h"><b>' + esc(fAtt || '–') + (fT ? ' → ' + esc(fT) : '') + '</b><span>' + (fT ? (fOk ? 'raggiunto!' : 'attuale → obiettivo') : 'attuale · scrivi l\'obiettivo') + '</span>' + inp('fitp', 'classifica FITP', fT, 'rank') + '</div>' + hist('fitp') + '</div>';
+    // 2. Power TPRA (più alto = meglio)
+    const tAtt = last('tpra'), tT = g.tpra != null ? g.tpra : '';
+    const tOk = tAtt != null && tT !== '' && Number(tAtt) >= Number(tT);
+    html += '<div class="gsec"><div class="gsec-t">Power TPRA</div><div class="goal-h"><b>' + (tAtt != null ? esc(fmtNum(tAtt)) : '–') + (tT !== '' ? ' → ' + esc(fmtNum(tT)) : '') + '</b><span>' + (tT !== '' ? (tOk ? 'raggiunto!' : 'attuale → obiettivo') : 'attuale · scrivi l\'obiettivo') + '</span>' + inp('tpra', 'Power TPRA', tT, 'tpra') + '</div>' + hist('tpra') + '</div>';
+    // 3. Partite
+    html += '<div class="gsec"><div class="gsec-t">Partite</div>' + row('v', 'partite vinte', c.v) + row('n', 'partite giocate', c.n);
+    // 4. Partite al mese
+    const thisMonth = todayISO().slice(0, 7), isCur = y === todayISO().slice(0, 4);
+    const perMonth = {}; ms.forEach(m => { const k = (m.data || '').slice(0, 7); perMonth[k] = (perMonth[k] || 0) + 1; });
+    const monthsGone = isCur ? Number(thisMonth.slice(5, 7)) : 12;
+    const avg = ms.length ? (ms.length / monthsGone) : 0;
+    const mT = Number(g.mese) || 0;
+    const okMonths = mT ? Object.values(perMonth).filter(n => n >= mT).length : 0;
+    const mVal = isCur ? (perMonth[thisMonth] || 0) : Math.round(avg * 10) / 10;
+    html += row('mese', isCur ? 'partite questo mese' : 'partite al mese in media', mVal,
+      (isCur ? 'Media ' + y + ': <b>' + fmtNum(Math.round(avg * 10) / 10) + '</b> al mese' : '') + (mT ? (isCur ? ' · ' : '') + 'Mesi con obiettivo centrato: <b>' + okMonths + '</b>' : ''), isCur ? null : fmtNum(mVal)) + '</div>';
+    // 5. Avversari più forti
+    const myR = (store.fitp || []).length;
+    const vsF = ms.filter(m => { const o = rankKey(m.classAvv), me = myRankAt(m.data || ''); return o != null && me != null && o < me; });
+    const fW = vsF.filter(m => m.esito === 'VITTORIA').length;
+    html += '<div class="gsec"><div class="gsec-t">Contro avversari più forti</div>' + row('forti', 'vittorie contro classificati meglio di te', fW,
+      myR ? 'Partite contro avversari più forti: <b>' + vsF.length + '</b>, vinte <b>' + fW + '</b>. Conta le partite dove hai scritto la classifica dell\'avversario.' : 'Aggiungi la tua classifica FITP qui sopra e quella dell\'avversario quando salvi la partita.') + '</div>';
+    // 6. Tornei
+    const t = torneiOf(ms);
+    html += '<div class="gsec"><div class="gsec-t">Tornei</div>' + row('tornei', 'tornei giocati', t.n) + row('quarti', 'tornei arrivato almeno ai quarti', t.avanti, 'Tornei vinti: <b>' + t.vinti + '</b>. Quando salvi una partita di torneo scrivi il nome del torneo e il turno.') + '</div>';
+    // 7. Tie-break
+    const tb = tbStats(ms), pct = tb.n ? Math.round(tb.v / tb.n * 100) : 0, tbT = Number(g.tb) || 0;
+    html += '<div class="gsec"><div class="gsec-t">Tie-break vinti</div><div class="goal"><div class="goal-h"><b>' + (tb.n ? pct + '%' : '–') + (tbT ? '/' + tbT + '%' : '') + '</b><span>' + tb.v + ' su ' + tb.n + (tbT && tb.n && pct >= tbT ? ' · raggiunto!' : '') + '</span>' + inp('tb', 'percentuale tie-break vinti', tbT || '', 'int') + '</div>' + bar(tbT ? pct / tbT * 100 : pct) + '<div class="goal-sub">Contano i set finiti 7-6 e i set giocati come tie-break.</div></div></div>';
+    $('st-goal').innerHTML = html;
   }
   $('st-goal').addEventListener('change', e => {
     const inp = e.target.closest('[data-goal]'); if (!inp) return;
     const y = statYear || todayISO().slice(0, 4);
     store.obiettivi = store.obiettivi || {};
     const g = store.obiettivi[y] = Object.assign({}, store.obiettivi[y]);
-    const v = parseInt(inp.value, 10);
-    if (isNaN(v) || v <= 0) delete g[inp.dataset.goal]; else g[inp.dataset.goal] = v;
+    const k = inp.dataset.goal, mode = inp.dataset.mode, raw = inp.value.trim();
+    if (raw === '') delete g[k];
+    else if (mode === 'rank') { const r = normRank(raw); if (!r) { toast('Scrivi una classifica come 4.3, 3.5 o NC'); renderGoals(); return; } g[k] = r; }
+    else if (mode === 'tpra') { const v = parseFloat(raw.replace(',', '.')); if (isNaN(v) || v < 0) { toast('Scrivi un numero, ad esempio 3,5'); renderGoals(); return; } g[k] = v; }
+    else { const v = parseInt(raw, 10); if (isNaN(v) || v <= 0) delete g[k]; else g[k] = k === 'tb' ? Math.min(100, v) : v; }
     persist(); renderGoals(); toast('Obiettivo salvato');
+  });
+  $('st-goal').addEventListener('click', e => {
+    const a = e.target.closest('[data-addh]'), d = e.target.closest('[data-delh]');
+    if (a) {
+      const k = a.dataset.addh, raw = $('new-' + k).value.trim(), data = $('newd-' + k).value || todayISO();
+      let v;
+      if (k === 'fitp') { v = normRank(raw); if (!v) return toast('Scrivi una classifica come 4.3, 3.5 o NC'); }
+      else { const n = parseFloat(raw.replace(',', '.')); if (isNaN(n) || n < 0) return toast('Scrivi un numero, ad esempio 3,5'); v = String(n); }
+      store[k] = (store[k] || []).concat({ id: k + Date.now(), data, v });
+      persist(); renderGoals(); renderStorico(); toast(k === 'fitp' ? 'Classifica aggiornata' : 'Power TPRA aggiornato');
+    } else if (d) {
+      const k = d.dataset.delh, id = d.dataset.id, old = store[k] || [];
+      const gone = old.find(x => x.id === id); if (!gone) return;
+      store[k] = old.filter(x => x.id !== id);
+      persist(); renderGoals();
+      toast('Aggiornamento eliminato', 'Annulla', () => { store[k] = (store[k] || []).concat(gone); persist(); renderGoals(); });
+    }
   });
 
   /* Andamento mese per mese */
@@ -1229,7 +1372,23 @@
 
   /* ================= Copie su Google Drive (condivisione) ================= */
   function backupText(){
-    return JSON.stringify({ app: 'Tennis Log', versione: 3, esportatoIl: new Date().toISOString(), partite: allMatches().sort(byDateDesc) }, null, 2);
+    return JSON.stringify({ app: 'Tennis Log', versione: 3, esportatoIl: new Date().toISOString(), profilo: profilo(), partite: allMatches().sort(byDateDesc) }, null, 2);
+  }
+  function profilo(){ return { fitp: store.fitp || [], tpra: store.tpra || [], obiettivi: store.obiettivi || {} }; }
+  // unisce classifiche e obiettivi da un backup senza cancellare niente
+  function mergeProfilo(p){
+    if (!p || typeof p !== 'object') return 0;
+    let n = 0;
+    ['fitp', 'tpra'].forEach(k => {
+      if (!Array.isArray(p[k])) return;
+      store[k] = store[k] || [];
+      p[k].forEach(e => { if (e && e.id && e.v && !store[k].some(x => x.id === e.id)) { store[k].push({ id: String(e.id).slice(0, 40), data: String(e.data || '').slice(0, 10), v: String(e.v).slice(0, 12) }); n++; } });
+    });
+    if (p.obiettivi && typeof p.obiettivi === 'object') {
+      store.obiettivi = store.obiettivi || {};
+      Object.keys(p.obiettivi).forEach(y => { if (!/^\d{4}$/.test(y) || typeof p.obiettivi[y] !== 'object') return; const cur = store.obiettivi[y] = Object.assign({}, store.obiettivi[y]); Object.keys(p.obiettivi[y]).forEach(k => { if (cur[k] == null) { cur[k] = p.obiettivi[y][k]; n++; } }); });
+    }
+    return n;
   }
   function markBackup(){ store.lastBackup = Date.now(); store.backupN = allMatches().length; store.snooze = 0; persist(); }
   // Sul telefono apre il menu "Condividi": scegliendo Drive il file va su Google Drive.
@@ -1279,15 +1438,15 @@
         const s = setsOf(m), g = gamesOf(m), exp = expNum(m);
         return {
           'Data': toDate(m.data), 'Ora': m.orario || '', 'Formato': isDbl(m) ? 'Doppio' : 'Singolare', 'Circolo': m.circolo || '', 'Avversario': m.avversario || '', 'Secondo avversario': m.avversario2 || '', 'Compagno': m.compagno || '',
-          'Età avversario': lab(m.eta), 'Anni esperienza avversario': exp == null ? '' : exp,
-          'Superficie': lab(m.superficie), 'Tipo': lab(m.tipo),
+          'Età avversario': lab(m.eta), 'Anni esperienza avversario': exp == null ? '' : exp, 'Classifica avversario': m.classAvv || '',
+          'Superficie': lab(m.superficie), 'Tipo': lab(m.tipo), 'Torneo': m.torneo || '', 'Turno': lab(m.turno),
           '1° set': cellSet(m, 0), '2° set': cellSet(m, 1), '3° set': cellSet(m, 2), 'Set al tie-break': stbList(m).map(i => (i + 1) + '°').join(', '),
           'Risultato': lab(m.esito), 'Set vinti': g.sw, 'Set persi': g.sl, 'Game vinti': g.gw, 'Game persi': g.gl, 'Note': m.note || ''
         };
       });
       const wb = X.utils.book_new();
       const ws = X.utils.json_to_sheet(rows.length ? rows : [{ 'Data': '', 'Avversario': 'Nessuna partita' }], { dateNF: 'dd/mm/yyyy', cellDates: true });
-      ws['!cols'] = [12, 7, 10, 18, 24, 20, 20, 12, 12, 11, 12, 9, 9, 9, 11, 9, 9, 10, 10, 40].map(w => ({ wch: w }));
+      ws['!cols'] = [12, 7, 10, 18, 24, 20, 20, 12, 12, 12, 11, 12, 22, 11, 14, 14, 14, 12, 11, 9, 9, 10, 10, 40].map(w => ({ wch: w }));
       X.utils.book_append_sheet(wb, ws, 'Partite');
       const c = count(ms), dec = c.v + c.s;
       const sum = [['Tennis Log, riepilogo al ' + fmtDate(todayISO())], [], ['Partite', c.n], ['Vinte', c.v], ['Perse', c.s], ['Interrotte', c.i], ['% vittorie', dec ? Math.round(c.v / dec * 100) + '%' : '–'], [], ['Per superficie', 'Vinte', 'Perse']];
@@ -1300,7 +1459,7 @@
       ws2['!cols'] = [{ wch: 28 }, { wch: 8 }, { wch: 8 }, { wch: 14 }];
       X.utils.book_append_sheet(wb, ws2, 'Riepilogo');
       // Il backup completo viaggia anche dentro l'Excel (foglio "Backup"), così basta un solo file per recuperare tutto
-      const ws3 = X.utils.aoa_to_sheet([['Non modificare: serve per reimportare le partite in Tennis Log']].concat(ms.map(m => [JSON.stringify(m)])));
+      const ws3 = X.utils.aoa_to_sheet([['Non modificare: serve per reimportare le partite in Tennis Log']].concat(ms.map(m => [JSON.stringify(m)]), [[JSON.stringify({ _profilo: profilo() })]]));
       X.utils.book_append_sheet(wb, ws3, 'Backup');
       const out = X.write(wb, { bookType: 'xlsx', type: 'array' });
       await deliver('tennis-log-' + todayISO() + '.xlsx', new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'Copia Excel salvata');
@@ -1369,7 +1528,9 @@
         const X = await loadXLSX();
         const wb = X.read(await f.arrayBuffer(), { type: 'array' });
         const ws = wb.Sheets['Backup'];
-        const rows = ws ? X.utils.sheet_to_json(ws, { header: 1 }).slice(1).map(r => { try { return JSON.parse(r[0]); } catch (e) { return null; } }).filter(Boolean) : [];
+        let rows = ws ? X.utils.sheet_to_json(ws, { header: 1 }).slice(1).map(r => { try { return JSON.parse(r[0]); } catch (e) { return null; } }).filter(Boolean) : [];
+        rows.filter(r => r._profilo).forEach(r => mergeProfilo(r._profilo));
+        rows = rows.filter(r => !r._profilo);
         if (!rows.length) return toast('Questo file Excel non contiene il backup');
         importArray(rows, 'Importate');
       } else importText(await f.text());
@@ -1385,6 +1546,7 @@
     try { data = JSON.parse(txt); } catch (e) { toast('Il testo non è un backup valido'); return false; }
     const arr = Array.isArray(data) ? data : (data && (data.partite || data.matches));
     if (!Array.isArray(arr)) { toast('Il testo non è un backup valido'); return false; }
+    if (data && data.profilo) mergeProfilo(data.profilo);
     importArray(arr, 'Importate');
     return true;
   }
@@ -1460,6 +1622,8 @@
   function renderOppList(){
     $('opp-list').innerHTML = uniq(['avversario', 'avversario2']).map(n => '<option value="' + esc(n) + '">').join('');
     $('circ-list').innerHTML = uniq('circolo').map(n => '<option value="' + esc(n) + '">').join('');
+    $('torn-list').innerHTML = uniq('torneo').map(n => '<option value="' + esc(n) + '">').join('');
+    $('class-list').innerHTML = RANKS.map(n => '<option value="' + n + '">').join('');
     $('comp-list').innerHTML = uniq('compagno').map(n => '<option value="' + esc(n) + '">').join('');
   }
   function renderAll(){
