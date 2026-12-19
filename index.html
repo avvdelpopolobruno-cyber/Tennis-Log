@@ -214,6 +214,42 @@
   .tab svg{width:22px;height:22px}
   .tab.active{color:var(--acc-text);background:color-mix(in srgb,var(--ball) 10%,transparent)}
 
+  /* ---------- Nuove funzioni ---------- */
+  .seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px;margin-bottom:12px}
+  .seg .choice{border:none;background:transparent;min-height:42px}
+  .dbl-only{display:none}
+  .is-dbl .dbl-only{display:block}
+  .quick{margin-top:12px}
+  .quick .row{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:6px}
+  .qk{flex:0 0 auto;min-width:52px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-family:var(--num);font-weight:800;font-size:19px;padding:4px 10px}
+  .qk.w{color:var(--win);border-color:color-mix(in srgb,var(--win) 45%,transparent)}
+  .qk.l{color:var(--loss);border-color:color-mix(in srgb,var(--loss) 45%,transparent)}
+  .qk.x{color:var(--dim);font-family:inherit;font-size:14px;font-weight:700}
+  .tbr{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:10px;align-items:center;margin-top:10px;font-size:14px;color:var(--dim)}
+  .tbr[hidden]{display:none}
+  .tbr input{text-align:center;font-family:var(--num);font-size:20px;font-weight:700;min-height:44px}
+  .sb .g sup{font-size:12px;font-weight:700;margin-left:1px;vertical-align:top;color:var(--dim)}
+  .sb .p span.lnk,.lnk{cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+  .chart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;height:150px;margin-top:4px}
+  .chart .col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px}
+  .chart .bar2{width:100%;max-width:26px;border-radius:6px 6px 2px 2px;background:var(--ball);min-height:3px}
+  .chart .col.empty .bar2{background:var(--line)}
+  .chart .pc{font-family:var(--num);font-size:13px;font-weight:700;color:var(--chalk)}
+  .chart .mo{font-size:11.5px;color:var(--dim);text-transform:capitalize}
+  .chart-note{font-size:13px;color:var(--dim);margin-top:8px}
+  .goal{margin-bottom:14px}.goal:last-child{margin-bottom:0}
+  .goal-h{display:flex;align-items:baseline;gap:8px;font-size:15px;margin-bottom:7px}
+  .goal-h b{font-family:var(--num);font-size:24px}
+  .goal-h span{color:var(--dim);font-size:13.5px}
+  .goal-h input{margin-left:auto;width:84px;min-height:40px;text-align:center;font-family:var(--num);font-size:19px;font-weight:700;padding:4px}
+  .pbar{height:14px;border-radius:8px;background:var(--bg);overflow:hidden}
+  .pbar i{display:block;height:100%;background:var(--ball);border-radius:8px}
+  .opp-sheet{max-height:86vh;overflow:auto}
+  .opp-sheet .big b{font-size:38px}
+  .mini{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14.5px}
+  .mini b{font-family:var(--num);font-size:18px}
+  .mini .w{color:var(--win)}.mini .l{color:var(--loss)}
+
   /* ---------- Temi ---------- */
   :root[data-tema=terra]{--bg:#241410;--court:#A8482A;--court-2:#C05A36;--panel:#341E17;--panel-2:#45281E;--line:rgba(251,243,236,.13);--chalk:#FBF3EC;--dim:rgba(251,243,236,.68);--faint:rgba(251,243,236,.42);--ball:#F2DE4B;--ball-ink:#2A1A05;--board:#1A0D09;--hero-acc:#FFE45E;--hero-line:#FBF3EC}
   :root[data-tema=erba]{--bg:#0D1E15;--court:#2E6A39;--court-2:#3B8047;--panel:#142C20;--panel-2:#1C3A2A;--line:rgba(243,247,238,.13);--chalk:#F3F7EE;--dim:rgba(243,247,238,.68);--faint:rgba(243,247,238,.42);--ball:#EDE36A;--ball-ink:#1C1A05;--board:#08160F;--hero-acc:#F4EB80;--hero-line:#F3F7EE}
@@ -255,11 +291,20 @@
     <div class="remind" id="remind-1"></div>
     <div class="edit-banner" id="edit-banner"><span style="flex:1">Stai modificando una partita salvata</span></div>
     <form id="form" autocomplete="off">
+      <div class="seg choices" data-k="formato">
+        <button type="button" class="choice" data-v="SINGOLO" aria-pressed="true">Singolare</button>
+        <button type="button" class="choice" data-v="DOPPIO" aria-pressed="false">Doppio</button>
+      </div>
       <div class="card">
         <div class="card-t">Quando e dove</div>
         <div class="row2">
           <div class="field"><label for="f-data">Data</label><input type="date" id="f-data" required></div>
           <div class="field"><label for="f-orario">Orario</label><input type="time" id="f-orario"></div>
+        </div>
+        <div class="field">
+          <label for="f-circolo">Circolo</label>
+          <input type="text" id="f-circolo" list="circ-list" placeholder="Es. Tennis Club">
+          <datalist id="circ-list"></datalist>
         </div>
         <div class="field">
           <span class="lbl">Superficie</span>
@@ -280,12 +325,21 @@
       </div>
 
       <div class="card">
-        <div class="card-t">Avversario</div>
+        <div class="card-t" id="opp-title">Avversario</div>
+        <div class="field dbl-only">
+          <label for="f-comp">Il tuo compagno</label>
+          <input type="text" id="f-comp" list="comp-list" placeholder="Nome e cognome">
+          <datalist id="comp-list"></datalist>
+        </div>
         <div class="field">
-          <label for="f-avv">Nome e cognome</label>
+          <label for="f-avv" id="lbl-avv">Nome e cognome</label>
           <input type="text" id="f-avv" list="opp-list" placeholder="Es. Mario Rossi" required>
           <datalist id="opp-list"></datalist>
           <div class="hint" id="h2h-hint"></div>
+        </div>
+        <div class="field dbl-only">
+          <label for="f-avv2">Secondo avversario</label>
+          <input type="text" id="f-avv2" list="opp-list" placeholder="Nome e cognome">
         </div>
         <div class="field">
           <span class="lbl">Età</span>
@@ -319,6 +373,14 @@
             <input type="number" inputmode="numeric" min="0" max="99" id="s3b" aria-label="3° set, game avversario">
           </div>
         </div>
+        <div class="quick" id="quick">
+          <div class="lbl" style="margin-bottom:6px">Tocca un punteggio per riempire il prossimo set</div>
+          <div class="row" id="qk-w"></div>
+          <div class="row" id="qk-l"></div>
+        </div>
+        <div class="tbr" id="tbr1" hidden><label for="tb1">Tie-break 1° set: punti di chi l'ha perso</label><input type="number" inputmode="numeric" min="0" max="50" id="tb1"></div>
+        <div class="tbr" id="tbr2" hidden><label for="tb2">Tie-break 2° set: punti di chi l'ha perso</label><input type="number" inputmode="numeric" min="0" max="50" id="tb2"></div>
+        <div class="tbr" id="tbr3" hidden><label for="tb3">Tie-break 3° set: punti di chi l'ha perso</label><input type="number" inputmode="numeric" min="0" max="50" id="tb3"></div>
         <div class="hint">Super tie-break: scrivi i punti nel 3° set, ad esempio 10 e 8.</div>
         <div class="field" style="margin-top:14px">
           <span class="lbl">Risultato</span>
@@ -353,6 +415,7 @@
 
   <main class="view" id="view-stats">
     <div class="years" id="years"></div>
+    <div class="years" id="fmts"></div>
     <div class="card">
       <div class="scoreboard">
         <div class="ring" id="ring"><div><b id="pct">0%</b><span>vittorie</span></div></div>
@@ -370,6 +433,10 @@
       <div style="margin-top:14px;font-size:13px;color:var(--dim)">Ultime 10 partite, la più recente a destra</div>
       <div class="form-dots" id="form-dots"></div>
     </div>
+    <h2 id="goal-title">Obiettivi</h2>
+    <div class="card" id="st-goal"></div>
+    <h2>Andamento mese per mese</h2>
+    <div class="card" id="st-month"></div>
     <h2>Per superficie</h2>
     <div class="card" id="st-sup"></div>
     <h2>Per esperienza dell'avversario</h2>
@@ -378,6 +445,8 @@
     <div class="card" id="st-eta"></div>
     <h2>Per tipo di partita</h2>
     <div class="card" id="st-tipo"></div>
+    <h2>Per circolo</h2>
+    <div class="card" id="st-circ"></div>
     <h2>Testa a testa</h2>
     <div class="card" id="st-h2h"></div>
   </main>
@@ -459,6 +528,10 @@
   </div>
 </div>
 
+<div class="dlg" id="dlg-opp" role="dialog" aria-modal="true" aria-labelledby="opp-name">
+  <div class="card opp-sheet" id="opp-body"></div>
+</div>
+
 <div class="toast plain" id="toast" role="status" aria-live="polite"><span id="toast-t"></span><button id="toast-b" type="button">Annulla</button></div>
 
 <script>
@@ -482,7 +555,7 @@
   /* ================= Salvataggio sul telefono: doppia copia + copie automatiche ================= */
   // 1) localStorage (immediato)  2) IndexedDB (più robusto)  3) copie automatiche giornaliere in IndexedDB
   const LS = 'tennisLog_pwa_v3';
-  const FIELDS = ['data','orario','avversario','superficie','eta','esperienza','tipo','set1','set2','set3','esito','note','createdAt','updatedAt'];
+  const FIELDS = ['data','orario','formato','circolo','avversario','avversario2','compagno','superficie','eta','esperienza','tipo','set1','set2','set3','tb1','tb2','tb3','esito','note','createdAt','updatedAt'];
   function normalize(m){
     const o = { id: String(m.id) };
     FIELDS.forEach(f => { if (m[f] != null && m[f] !== '') o[f] = (f === 'createdAt' || f === 'updatedAt') ? Number(m[f]) || 0 : String(m[f]).slice(0, 2000); });
@@ -490,7 +563,7 @@
     return o;
   }
   const validId = id => typeof id === 'string' && /^[A-Za-z0-9_\-.~:@+]{1,150}$/.test(id);
-  const blank = () => ({ rev: 0, matches: {}, lastBackup: null, backupN: 0, freq: 14, snooze: 0 });
+  const blank = () => ({ rev: 0, matches: {}, lastBackup: null, backupN: 0, freq: 14, snooze: 0, obiettivi: {} });
 
   function readLS(){
     try { const s = JSON.parse(localStorage.getItem(LS) || 'null'); if (s && s.matches) return Object.assign(blank(), s); } catch (e) {}
@@ -646,17 +719,26 @@
   }
 
   /* ================= Modulo partita ================= */
-  let fs = { superficie: null, eta: null, tipo: null, esito: null };
+  const FS0 = () => ({ formato: 'SINGOLO', superficie: null, eta: null, tipo: null, esito: null });
+  let fs = FS0();
   let esitoManual = false, editingId = null;
   document.querySelectorAll('#form .choices').forEach(g => {
     g.addEventListener('click', e => {
       const b = e.target.closest('.choice'); if (!b) return;
       const k = g.dataset.k;
       fs[k] = (fs[k] === b.dataset.v && k === 'tipo') ? null : b.dataset.v;
+      if (k === 'formato') paintFormat();
       if (k === 'esito') esitoManual = true;
       paintChoices(); snapDraft();
     });
   });
+  const isDbl = m => (m.formato || 'SINGOLO') === 'DOPPIO';
+  function paintFormat(){
+    const d = fs.formato === 'DOPPIO';
+    $('form').classList.toggle('is-dbl', d);
+    $('opp-title').textContent = d ? 'Compagno e avversari' : 'Avversario';
+    $('lbl-avv').textContent = d ? 'Primo avversario' : 'Nome e cognome';
+  }
   function paintChoices(){
     document.querySelectorAll('#form .choices').forEach(g => {
       g.querySelectorAll('.choice').forEach(b => b.setAttribute('aria-pressed', String(fs[g.dataset.k] === b.dataset.v)));
@@ -684,7 +766,36 @@
     if (sug && !esitoManual) { fs.esito = sug; paintChoices(); }
     h.innerHTML = 'Set: <b>' + w + '–' + l + '</b>' + (sug && fs.esito !== sug ? ' · dal punteggio risulterebbe ' + lab(sug).toLowerCase() : '');
   }
-  SC.forEach(id => $(id).addEventListener('input', () => { suggestEsito(); snapDraft(); }));
+  function paintTB(){
+    for (let i = 1; i <= 3; i++) {
+      const a = +$('s' + i + 'a').value, b = +$('s' + i + 'b').value, filled = $('s' + i + 'a').value !== '' && $('s' + i + 'b').value !== '';
+      const show = filled && ((a === 7 && b === 6) || (a === 6 && b === 7));
+      $('tbr' + i).hidden = !show;
+      if (!show) $('tb' + i).value = '';
+    }
+  }
+  SC.forEach(id => $(id).addEventListener('input', () => { suggestEsito(); paintTB(); snapDraft(); }));
+  ['tb1','tb2','tb3'].forEach(id => $(id).addEventListener('input', snapDraft));
+  let focusSet = 0;
+  SC.forEach(id => $(id).addEventListener('focus', () => { focusSet = Number(id[1]); }));
+  const QW = [[6,0],[6,1],[6,2],[6,3],[6,4],[7,5],[7,6]];
+  $('qk-w').innerHTML = QW.map(([a, b]) => '<button type="button" class="qk w" data-q="' + a + '-' + b + '">' + a + '-' + b + '</button>').join('');
+  $('qk-l').innerHTML = QW.map(([a, b]) => '<button type="button" class="qk l" data-q="' + b + '-' + a + '">' + b + '-' + a + '</button>').join('') + '<button type="button" class="qk x" data-q="del">Cancella</button>';
+  $('quick').addEventListener('click', e => {
+    const b = e.target.closest('[data-q]'); if (!b) return;
+    const empty = i => $('s' + i + 'a').value === '' && $('s' + i + 'b').value === '';
+    if (b.dataset.q === 'del') {
+      for (let i = 3; i >= 1; i--) if (!empty(i)) { $('s' + i + 'a').value = ''; $('s' + i + 'b').value = ''; break; }
+    } else {
+      const [a, c] = b.dataset.q.split('-');
+      let i = focusSet && (empty(focusSet) || document.activeElement === $('s' + focusSet + 'a') || document.activeElement === $('s' + focusSet + 'b')) ? focusSet : 0;
+      if (!i) { i = [1, 2, 3].find(empty) || 0; }
+      if (!i) return toast('I tre set sono già pieni: tocca “Cancella” per correggere');
+      $('s' + i + 'a').value = a; $('s' + i + 'b').value = c;
+      focusSet = 0;
+    }
+    suggestEsito(); paintTB(); snapDraft();
+  });
 
   function prevOf(name, excludeId){
     const k = oppKey(name); if (!k) return [];
@@ -712,14 +823,14 @@
   }
   $('f-avv').addEventListener('input', () => { showH2HHint(); snapDraft(); });
   $('f-avv').addEventListener('change', () => { autofillOpponent(); snapDraft(); });
-  ['f-data','f-orario','f-note','f-exp'].forEach(id => $(id).addEventListener('input', snapDraft));
+  ['f-data','f-orario','f-note','f-exp','f-circolo','f-comp','f-avv2'].forEach(id => $(id).addEventListener('input', snapDraft));
 
   function resetForm(){
     $('form').reset();
     $('f-data').value = todayISO();
-    fs = { superficie: null, eta: null, tipo: null, esito: null };
-    esitoManual = false; editingId = null;
-    paintChoices();
+    fs = FS0();
+    esitoManual = false; editingId = null; focusSet = 0;
+    paintChoices(); paintFormat(); paintTB();
     $('esito-hint').textContent = ''; $('h2h-hint').textContent = ''; $('who-b').textContent = 'Avv.';
     $('btn-save').textContent = 'Salva partita';
     $('btn-cancel').hidden = true; $('edit-banner').classList.remove('on');
@@ -733,10 +844,12 @@
     $('f-avv').value = m.avversario || '';
     $('f-exp').value = m.esperienza || '';
     $('f-note').value = m.note || '';
+    $('f-circolo').value = m.circolo || ''; $('f-comp').value = m.compagno || ''; $('f-avv2').value = m.avversario2 || '';
     [m.set1, m.set2, m.set3].forEach((s, i) => { const p = parseSet(s); if (p) { $('s' + (i + 1) + 'a').value = p[0]; $('s' + (i + 1) + 'b').value = p[1]; } });
-    fs = { superficie: m.superficie || null, eta: m.eta || null, tipo: m.tipo || null, esito: m.esito === 'PAREGGIO' ? 'INTERROTTA' : (m.esito || null) };
+    fs = { formato: m.formato || 'SINGOLO', superficie: m.superficie || null, eta: m.eta || null, tipo: m.tipo || null, esito: m.esito === 'PAREGGIO' ? 'INTERROTTA' : (m.esito || null) };
     esitoManual = true;
-    paintChoices(); suggestEsito(); showH2HHint();
+    paintChoices(); paintFormat(); suggestEsito(); paintTB(); showH2HHint();
+    ['tb1','tb2','tb3'].forEach(k => { if (m[k]) $(k).value = m[k]; });
     $('btn-save').textContent = 'Salva modifiche';
     $('btn-cancel').hidden = false; $('edit-banner').classList.add('on');
     switchView('partita');
@@ -762,6 +875,9 @@
       createdAt: prev ? prev.createdAt : 0,
       data, orario: $('f-orario').value, avversario: avv,
       superficie: fs.superficie, eta: fs.eta, esperienza: expRaw === '' ? '' : String(Number(expRaw)), tipo: fs.tipo || '',
+      formato: fs.formato || 'SINGOLO', circolo: $('f-circolo').value.trim(),
+      compagno: fs.formato === 'DOPPIO' ? $('f-comp').value.trim() : '', avversario2: fs.formato === 'DOPPIO' ? $('f-avv2').value.trim() : '',
+      tb1: $('tbr1').hidden ? '' : $('tb1').value.trim(), tb2: $('tbr2').hidden ? '' : $('tb2').value.trim(), tb3: $('tbr3').hidden ? '' : $('tb3').value.trim(),
       set1: sets[0], set2: sets[1], set3: sets[2],
       esito: fs.esito, note: $('f-note').value.trim()
     });
@@ -772,7 +888,7 @@
 
   /* Bozza: sopravvive se chiudi l'app a metà */
   const DRAFT = 'tennisLog_pwa_draft';
-  const DRAFT_IDS = ['f-data','f-orario','f-avv','f-exp','f-note'].concat(SC);
+  const DRAFT_IDS = ['f-data','f-orario','f-avv','f-exp','f-note','f-circolo','f-comp','f-avv2','tb1','tb2','tb3'].concat(SC);
   function getDraft(){ const f = {}; DRAFT_IDS.forEach(id => f[id] = $(id).value); return { f, fs, esitoManual, editingId }; }
   function snapDraft(){ try { localStorage.setItem(DRAFT, JSON.stringify(getDraft())); } catch (e) {} }
   function clearDraft(){ try { localStorage.removeItem(DRAFT); } catch (e) {} }
@@ -782,9 +898,10 @@
     if (!any) return;
     if (d.editingId && store.matches[d.editingId]) loadIntoForm(store.matches[d.editingId]);
     Object.keys(d.f).forEach(id => { if ($(id)) $(id).value = d.f[id]; });
-    fs = Object.assign({ superficie: null, eta: null, tipo: null, esito: null }, d.fs || {});
+    fs = Object.assign(FS0(), d.fs || {});
     esitoManual = !!d.esitoManual;
-    paintChoices(); suggestEsito(); showH2HHint();
+    paintChoices(); paintFormat(); suggestEsito(); showH2HHint();
+    for (let i = 1; i <= 3; i++) { const v = d.f['tb' + i]; paintTB(); if (v && !$('tbr' + i).hidden) $('tb' + i).value = v; }
   }
 
   /* ================= Testata ================= */
@@ -815,26 +932,29 @@
   function matchCard(m){
     const sets = setsOf(m);
     const iWin = m.esito === 'VITTORIA', oWin = m.esito === 'SCONFITTA';
+    const tbs = [m.tb1, m.tb2, m.tb3].filter((x, i) => [m.set1, m.set2, m.set3][i]);
     const cells = side => sets.length
-      ? sets.map(([a, b]) => { const mine = side === 0 ? a : b, other = side === 0 ? b : a; return '<span class="g' + (mine > other ? ' hi' : '') + '">' + mine + '</span>'; }).join('')
+      ? sets.map(([a, b], i) => { const mine = side === 0 ? a : b, other = side === 0 ? b : a; const tb = (mine === 6 && other === 7 && tbs[i]) ? '<sup>' + esc(tbs[i]) + '</sup>' : ''; return '<span class="g' + (mine > other ? ' hi' : '') + '">' + mine + tb + '</span>'; }).join('')
       : '<span class="g">–</span>';
+    const meName = 'Io' + (isDbl(m) && m.compagno ? ' e ' + esc(m.compagno) : '');
+    const oppName = '<span class="lnk" data-sheet="' + esc(m.avversario) + '">' + esc(m.avversario) + '</span>' + (isDbl(m) && m.avversario2 ? ' / <span class="lnk" data-sheet="' + esc(m.avversario2) + '">' + esc(m.avversario2) + '</span>' : '');
     const res = iWin ? 'V' : oWin ? 'S' : (m.esito === 'PAREGGIO' ? 'P' : 'I');
     const exp = expNum(m);
-    const info = [lab(m.eta), exp != null ? exp + (exp === 1 ? ' anno' : ' anni') + ' di esperienza' : '', lab(m.tipo)].filter(Boolean).map(esc).join(' · ');
+    const info = [isDbl(m) ? 'Doppio' : '', m.circolo || '', lab(m.eta), exp != null ? exp + (exp === 1 ? ' anno' : ' anni') + ' di esperienza' : '', lab(m.tipo)].filter(Boolean).map(esc).join(' · ');
     return '<div class="match" data-e="' + esc(m.esito) + '">' +
       '<div class="m-head"><span class="surf" data-v="' + esc(m.superficie) + '"><i></i>' + esc(lab(m.superficie)) + '</span><span>' + esc(dayLabel(m.data)) + (m.orario ? ' · ' + esc(m.orario) : '') + '</span>' +
         '<span class="acts"><button class="icon" type="button" data-edit="' + esc(m.id) + '" aria-label="Modifica partita">' + ICON.edit + '</button>' +
         '<button class="icon del" type="button" data-del="' + esc(m.id) + '" aria-label="Elimina partita">' + ICON.del + '</button></span></div>' +
       '<div class="sb" style="--n:' + Math.max(sets.length, 1) + '">' +
-        '<div class="p' + (iWin ? ' win' : '') + '"><i></i><span>Io</span></div>' + cells(0) + '<div class="res" aria-label="' + esc(lab(m.esito)) + '">' + res + '</div>' +
-        '<div class="p' + (oWin ? ' win' : '') + '"><i></i><span>' + esc(m.avversario) + '</span></div>' + cells(1) +
+        '<div class="p' + (iWin ? ' win' : '') + '"><i></i><span>' + meName + '</span></div>' + cells(0) + '<div class="res" aria-label="' + esc(lab(m.esito)) + '">' + res + '</div>' +
+        '<div class="p' + (oWin ? ' win' : '') + '"><i></i><span>' + oppName + '</span></div>' + cells(1) +
       '</div>' +
       ((info || m.note) ? '<div class="m-foot">' + info + (m.note ? '<div class="m-note">' + esc(m.note) + '</div>' : '') + '</div>' : '') +
     '</div>';
   }
   function filteredStorico(){
     const q = oppKey($('q').value), y = $('f-year').value;
-    return allMatches().filter(m => (!y || yearOf(m) === y) && (!q || oppKey([m.avversario, m.note, lab(m.tipo), lab(m.superficie)].join(' ')).includes(q))).sort(byDateDesc);
+    return allMatches().filter(m => (!y || yearOf(m) === y) && (!q || oppKey([m.avversario, m.avversario2, m.compagno, m.circolo, m.note, lab(m.tipo), lab(m.superficie), isDbl(m) ? 'doppio' : 'singolare'].join(' ')).includes(q))).sort(byDateDesc);
   }
   function renderStorico(){
     fillYearSelect();
@@ -858,6 +978,7 @@
     list.innerHTML = rows.length ? html : '<div class="empty"><b>Nessun risultato</b>Prova a cambiare la ricerca o l\'anno.</div>';
   }
   $('list').addEventListener('click', e => {
+    const sh = e.target.closest('[data-sheet]'); if (sh) { openOpp(sh.dataset.sheet); return; }
     const ed = e.target.closest('[data-edit]'), dl = e.target.closest('[data-del]');
     if (ed) { const m = store.matches[ed.dataset.edit]; if (m) loadIntoForm(m); }
     if (dl) {
@@ -867,8 +988,85 @@
   });
 
   /* ================= Statistiche ================= */
-  let statYear = '', h2hAll = false;
+  let statYear = '', statFmt = '', h2hAll = false;
   $('years').addEventListener('click', e => { const b = e.target.closest('.choice'); if (!b) return; statYear = b.dataset.v; renderStats(); });
+  $('fmts').addEventListener('click', e => { const b = e.target.closest('.choice'); if (!b) return; statFmt = b.dataset.f; renderStats(); });
+
+  /* Obiettivi stagionali */
+  function renderGoals(){
+    const y = statYear || todayISO().slice(0, 4);
+    $('goal-title').textContent = 'Obiettivi ' + y;
+    const g = (store.obiettivi || {})[y] || {};
+    const ms = allMatches().filter(m => yearOf(m) === y);
+    const c = count(ms);
+    const row = (key, label, val) => {
+      const target = Number(g[key]) || 0;
+      const p = target ? Math.min(100, Math.round(val / target * 100)) : 0;
+      return '<div class="goal"><div class="goal-h"><b>' + val + (target ? '/' + target : '') + '</b><span>' + label + (target && val >= target ? ' · raggiunto!' : '') + '</span>' +
+        '<input type="number" inputmode="numeric" min="0" max="999" data-goal="' + key + '" value="' + (target || '') + '" placeholder="–" aria-label="Obiettivo ' + label + '"></div>' +
+        '<div class="pbar"><i style="width:' + p + '%"></i></div></div>';
+    };
+    $('st-goal').innerHTML = row('v', 'partite vinte', c.v) + row('n', 'partite giocate', c.n);
+  }
+  $('st-goal').addEventListener('change', e => {
+    const inp = e.target.closest('[data-goal]'); if (!inp) return;
+    const y = statYear || todayISO().slice(0, 4);
+    store.obiettivi = store.obiettivi || {};
+    const g = store.obiettivi[y] = Object.assign({}, store.obiettivi[y]);
+    const v = parseInt(inp.value, 10);
+    if (isNaN(v) || v <= 0) delete g[inp.dataset.goal]; else g[inp.dataset.goal] = v;
+    persist(); renderGoals(); toast('Obiettivo salvato');
+  });
+
+  /* Andamento mese per mese */
+  function renderMonths(ms){
+    const now = new Date();
+    let months = [];
+    if (statYear) for (let i = 1; i <= 12; i++) months.push(statYear + '-' + pad(i));
+    else for (let i = 11; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); months.push(d.getFullYear() + '-' + pad(d.getMonth() + 1)); }
+    const cols = months.map(mk => {
+      const c = count(ms.filter(m => (m.data || '').slice(0, 7) === mk)), dec = c.v + c.s;
+      const p = dec ? Math.round(c.v / dec * 100) : null;
+      const lab2 = MESI[Number(mk.slice(5)) - 1].slice(0, 3);
+      return '<div class="col' + (p == null ? ' empty' : '') + '" title="' + esc(lab2 + ' ' + mk.slice(0, 4) + ': ' + c.v + ' vinte, ' + c.s + ' perse') + '">' +
+        '<span class="pc">' + (p == null ? '' : p + '%') + '</span><div class="bar2" style="height:' + (p == null ? 3 : Math.max(4, p)) + '%"></div><span class="mo">' + lab2 + '</span></div>';
+    }).join('');
+    const any = ms.some(m => months.includes((m.data || '').slice(0, 7)));
+    $('st-month').innerHTML = '<div class="chart">' + cols + '</div><div class="chart-note">' + (any ? 'Percentuale di vittorie in ogni mese' + (statYear ? ' del ' + esc(statYear) : ' degli ultimi 12 mesi') + '. Tocca una colonna per i dettagli.' : 'Ancora nessuna partita in questo periodo.') + '</div>';
+  }
+  $('st-month').addEventListener('click', e => { const c = e.target.closest('.col'); if (c && c.title) toast(c.title); });
+
+  /* Scheda avversario */
+  function openOpp(name){
+    const k = oppKey(name);
+    const ms = allMatches().filter(m => oppKey(m.avversario) === k || (isDbl(m) && oppKey(m.avversario2) === k)).sort(byDateDesc);
+    if (!ms.length) return;
+    const c = count(ms), dec = c.v + c.s;
+    const g = ms.reduce((a, m) => { const x = gamesOf(m); a.sw += x.sw; a.sl += x.sl; a.gw += x.gw; a.gl += x.gl; return a; }, { sw: 0, sl: 0, gw: 0, gl: 0 });
+    const withExp = ms.find(m => expNum(m) != null), withEta = ms.find(m => m.eta);
+    const sup = ['TERRA','CEMENTO','ERBA'].map(sk => { const cc = count(ms.filter(m => m.superficie === sk)); return cc.n ? esc(lab(sk)) + ' ' + cc.v + '–' + cc.s : ''; }).filter(Boolean).join(' · ');
+    const facts = [withEta ? lab(withEta.eta) : '', withExp ? expNum(withExp) + ' anni di esperienza (al ' + fmtDate(withExp.data) + ')' : ''].filter(Boolean).map(esc).join(' · ');
+    $('opp-body').innerHTML =
+      '<div style="display:flex;align-items:center;gap:10px"><h3 id="opp-name" style="flex:1;margin:0">' + esc(ms.find(m => oppKey(m.avversario) === k)?.avversario || name) + '</h3><button type="button" class="icon" id="opp-close" aria-label="Chiudi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+      (facts ? '<p style="margin:4px 0 12px">' + facts + '</p>' : '') +
+      '<div class="big" style="margin:8px 0 4px"><div><b class="c-w">' + c.v + '</b><span>Vinte</span></div><div><b class="c-l">' + c.s + '</b><span>Perse</span></div>' + (c.i ? '<div><b class="c-d">' + c.i + '</b><span>Interrotte</span></div>' : '') + '<div><b>' + (dec ? Math.round(c.v / dec * 100) + '%' : '–') + '</b><span>Vittorie</span></div></div>' +
+      '<div class="kv"><div><b>' + g.sw + '–' + g.sl + '</b>Set</div><div><b>' + g.gw + '–' + g.gl + '</b>Game</div><div><b>' + ms.length + '</b>Partite</div></div>' +
+      (sup ? '<p style="margin:12px 0 4px">' + sup + '</p>' : '') +
+      '<div style="margin-top:12px">' + ms.map(m => {
+        const sc = setsOf(m).map((p, i) => p[0] + '-' + p[1] + ([m.tb1, m.tb2, m.tb3][i] ? '(' + [m.tb1, m.tb2, m.tb3][i] + ')' : '')).join(' ');
+        const cl = m.esito === 'VITTORIA' ? 'w' : m.esito === 'SCONFITTA' ? 'l' : '';
+        return '<div class="mini"><span>' + esc(fmtDate(m.data)) + ' · ' + esc(lab(m.superficie)) + (isDbl(m) ? ' · doppio' : '') + '</span><b class="' + cl + '">' + esc(sc || lab(m.esito)) + '</b></div>';
+      }).join('') + '</div>' +
+      '<button type="button" class="btn ghost" id="opp-new">Nuova partita contro di lui</button>';
+    $('dlg-opp').classList.add('on');
+  }
+  $('dlg-opp').addEventListener('click', e => {
+    if (e.target.id === 'dlg-opp' || e.target.closest('#opp-close')) $('dlg-opp').classList.remove('on');
+    if (e.target.closest('#opp-new')) {
+      const n = $('opp-name').textContent; $('dlg-opp').classList.remove('on'); resetForm(); $('f-avv').value = n; autofillOpponent(); showH2HHint(); switchView('partita');
+    }
+  });
+  addEventListener('keydown', e => { if (e.key === 'Escape') $('dlg-opp').classList.remove('on'); });
   function breakdown(el, groups){
     el.innerHTML = groups.map(g => {
       const c = count(g.items), dec = c.v + c.s;
@@ -880,16 +1078,23 @@
   }
   function h2hGroups(ms){
     const groups = {};
-    ms.slice().sort(byDateDesc).forEach(m => { const k = oppKey(m.avversario); (groups[k] = groups[k] || { name: m.avversario, items: [] }).items.push(m); });
+    ms.slice().sort(byDateDesc).forEach(m => [m.avversario, isDbl(m) ? m.avversario2 : ''].filter(Boolean).forEach(n => { const k = oppKey(n); (groups[k] = groups[k] || { name: n, items: [] }).items.push(m); }));
     return Object.values(groups).sort((a, b) => b.items.length - a.items.length || a.name.localeCompare(b.name));
   }
   function renderStats(){
     const ys = yearsList();
     if (statYear && !ys.includes(statYear)) statYear = '';
     $('years').innerHTML = [''].concat(ys).map(y => '<button type="button" class="choice" data-v="' + esc(y) + '" aria-pressed="' + (y === statYear) + '">' + (y ? esc(y) : 'Sempre') + '</button>').join('');
-    const ms = allMatches().filter(m => !statYear || yearOf(m) === statYear);
+    $('fmts').innerHTML = [['', 'Tutte'], ['SINGOLO', 'Singolare'], ['DOPPIO', 'Doppio']].map(([k, l]) => '<button type="button" class="choice" data-f="' + k + '" aria-pressed="' + (k === statFmt) + '">' + l + '</button>').join('');
+    const ms = allMatches().filter(m => (!statYear || yearOf(m) === statYear) && (!statFmt || (m.formato || 'SINGOLO') === statFmt));
     const c = count(ms), dec = c.v + c.s;
     const pct = dec ? Math.round(c.v / dec * 100) : 0;
+    renderGoals(); renderMonths(ms);
+    const circ = {}; ms.forEach(m => { const k = oppKey(m.circolo); if (k) (circ[k] = circ[k] || { label: m.circolo, items: [] }).items.push(m); });
+    const cg = Object.values(circ).sort((a, b) => b.items.length - a.items.length).map(g => ({ label: g.label, color: 'var(--chalk)', items: g.items }));
+    const noC = ms.filter(m => !m.circolo);
+    if (noC.length && cg.length) cg.push({ label: 'Non indicato', color: 'var(--faint)', items: noC });
+    if (cg.length) breakdown($('st-circ'), cg); else $('st-circ').innerHTML = '<span class="none">Indica il circolo quando salvi una partita per vedere qui i risultati.</span>';
     $('t-v').textContent = c.v; $('t-s').textContent = c.s; $('t-i').textContent = c.i;
     $('pct').textContent = pct + '%'; $('ring').style.setProperty('--p', pct);
     const tot = ms.reduce((a, m) => { const g = gamesOf(m); a.sw += g.sw; a.sl += g.sl; a.gw += g.gw; a.gl += g.gl; return a; }, { sw: 0, sl: 0, gw: 0, gl: 0 });
@@ -927,7 +1132,7 @@
   $('st-h2h').addEventListener('click', e => {
     if (e.target.id === 'h2h-more') { h2hAll = !h2hAll; renderStats(); return; }
     const b = e.target.closest('[data-opp]'); if (!b) return;
-    $('q').value = b.dataset.opp; $('f-year').value = ''; switchView('storico');
+    openOpp(b.dataset.opp);
   });
 
   /* ================= Copie su Google Drive (condivisione) ================= */
@@ -980,16 +1185,16 @@
       const rows = ms.map(m => {
         const s = setsOf(m), g = gamesOf(m), exp = expNum(m);
         return {
-          'Data': toDate(m.data), 'Ora': m.orario || '', 'Avversario': m.avversario || '',
+          'Data': toDate(m.data), 'Ora': m.orario || '', 'Formato': isDbl(m) ? 'Doppio' : 'Singolare', 'Circolo': m.circolo || '', 'Avversario': m.avversario || '', 'Secondo avversario': m.avversario2 || '', 'Compagno': m.compagno || '',
           'Età avversario': lab(m.eta), 'Anni esperienza avversario': exp == null ? '' : exp,
           'Superficie': lab(m.superficie), 'Tipo': lab(m.tipo),
-          '1° set': s[0] ? s[0][0] + '-' + s[0][1] : '', '2° set': s[1] ? s[1][0] + '-' + s[1][1] : '', '3° set': s[2] ? s[2][0] + '-' + s[2][1] : '',
+          '1° set': s[0] ? s[0][0] + '-' + s[0][1] + (m.tb1 ? '(' + m.tb1 + ')' : '') : '', '2° set': s[1] ? s[1][0] + '-' + s[1][1] + (m.tb2 ? '(' + m.tb2 + ')' : '') : '', '3° set': s[2] ? s[2][0] + '-' + s[2][1] + (m.tb3 ? '(' + m.tb3 + ')' : '') : '',
           'Risultato': lab(m.esito), 'Set vinti': g.sw, 'Set persi': g.sl, 'Game vinti': g.gw, 'Game persi': g.gl, 'Note': m.note || ''
         };
       });
       const wb = X.utils.book_new();
       const ws = X.utils.json_to_sheet(rows.length ? rows : [{ 'Data': '', 'Avversario': 'Nessuna partita' }], { dateNF: 'dd/mm/yyyy', cellDates: true });
-      ws['!cols'] = [12, 7, 24, 12, 12, 11, 12, 8, 8, 8, 11, 9, 9, 10, 10, 40].map(w => ({ wch: w }));
+      ws['!cols'] = [12, 7, 10, 18, 24, 20, 20, 12, 12, 11, 12, 9, 9, 9, 11, 9, 9, 10, 10, 40].map(w => ({ wch: w }));
       X.utils.book_append_sheet(wb, ws, 'Partite');
       const c = count(ms), dec = c.v + c.s;
       const sum = [['Tennis Log, riepilogo al ' + fmtDate(todayISO())], [], ['Partite', c.n], ['Vinte', c.v], ['Perse', c.s], ['Interrotte', c.i], ['% vittorie', dec ? Math.round(c.v / dec * 100) + '%' : '–'], [], ['Per superficie', 'Vinte', 'Perse']];
@@ -1158,9 +1363,11 @@
   $('toast-b').addEventListener('click', () => { const a = tAction; tAction = null; $('toast').classList.remove('show'); if (a) a(); });
 
   /* ================= Disegno ================= */
+  function uniq(field){ const o = {}; allMatches().forEach(m => [].concat(field).forEach(f => { const v = m[f], k = oppKey(v); if (k && !o[k]) o[k] = v; })); return Object.values(o).sort((a, b) => a.localeCompare(b)); }
   function renderOppList(){
-    const names = {}; allMatches().forEach(m => { const k = oppKey(m.avversario); if (k && !names[k]) names[k] = m.avversario; });
-    $('opp-list').innerHTML = Object.values(names).sort((a, b) => a.localeCompare(b)).map(n => '<option value="' + esc(n) + '">').join('');
+    $('opp-list').innerHTML = uniq(['avversario', 'avversario2']).map(n => '<option value="' + esc(n) + '">').join('');
+    $('circ-list').innerHTML = uniq('circolo').map(n => '<option value="' + esc(n) + '">').join('');
+    $('comp-list').innerHTML = uniq('compagno').map(n => '<option value="' + esc(n) + '">').join('');
   }
   function renderAll(){
     applyTheme(); renderOppList(); renderHero();
@@ -1171,7 +1378,7 @@
 
   /* ================= Avvio ================= */
   $('f-data').value = todayISO();
-  paintChoices(); paintFreq();
+  paintChoices(); paintFormat(); paintFreq();
   try { restoreDraft(JSON.parse(localStorage.getItem(DRAFT) || 'null')); } catch (e) {}
   renderAll();
 }
