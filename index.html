@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E1A2B">
+<meta name="description" content="Registro personale delle partite di tennis in singolare.">
+<title>Tennis Log</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: dark;
+    --bg:#0E1A2B;
+    --court:#173053;
+    --court-2:#1D3A63;
+    --panel:#142540;
+    --panel-2:#1B2F50;
+    --line: rgba(240,244,250,0.12);
+    --chalk:#F3F6FA;
+    --dim: rgba(243,246,250,0.66);
+    --faint: rgba(243,246,250,0.40);
+    --ball:#DCEB4B;
+    --ball-ink:#14210A;
+    --win:#6FD08C; --win-soft: rgba(111,208,140,0.16);
+    --loss:#F0715A; --loss-soft: rgba(240,113,90,0.16);
+    --draw:#AEB8C6; --draw-soft: rgba(174,184,198,0.16);
+    --clay:#D2643F; --hard:#3F86C9; --grass:#5E9E4B;
+    --num: "Barlow Condensed", "Roboto Condensed", "Arial Narrow", sans-serif;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  *{box-sizing:border-box;min-width:0}
+  html,body{min-height:100%}
+  body{margin:0;background:var(--bg);color:var(--chalk);font:16px/1.5 Barlow,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  .app{max-width:560px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+
+  .hero{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--court-2),var(--court));padding:calc(14px + var(--safe-top)) 18px 20px;border-bottom:3px solid var(--chalk)}
+  .hero svg.court{position:absolute;inset:0;width:100%;height:100%;opacity:.22;pointer-events:none}
+  .hero-top{position:relative;display:flex;align-items:center;gap:10px}
+  .logo{width:34px;height:34px;flex-shrink:0}
+  .brand{font-family:var(--num);font-weight:800;font-size:24px;letter-spacing:.01em;line-height:1;white-space:nowrap}
+  .fs-btn{width:40px;height:40px;border-radius:12px;background:rgba(14,26,43,.55);border:1px solid var(--line);color:var(--chalk);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .fs-btn svg{width:20px;height:20px}
+  .sync{margin-left:auto;white-space:nowrap;display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--chalk);background:rgba(14,26,43,.55);border:1px solid var(--line);border-radius:30px;padding:6px 12px 6px 10px;min-height:36px}
+  .sync i{width:9px;height:9px;border-radius:50%;background:var(--draw);flex-shrink:0}
+  .sync[data-s="ok"] i{background:var(--win)}
+  .sync[data-s="wait"] i{background:var(--ball)}
+  .sync[data-s="local"] i{background:var(--loss)}
+  .record{position:relative;display:flex;align-items:flex-end;gap:16px;margin-top:18px}
+  .rec-main{font-family:var(--num);font-weight:800;line-height:.9;font-size:clamp(52px,16vw,76px);letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .rec-main .s{color:var(--faint);margin:0 .08em}
+  .rec-side{padding-bottom:6px;font-size:14px;color:var(--dim);line-height:1.35}
+  .rec-side b{display:block;color:var(--ball);font-family:var(--num);font-size:22px;font-weight:700;line-height:1.1}
+
+  .view{display:none;padding:16px 16px 30px;flex:1}
+  .view.active{display:block}
+  h2{font-family:var(--num);font-size:22px;font-weight:700;margin:26px 2px 10px;line-height:1.1}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
+  .card + .card{margin-top:12px}
+  .card-t{font-size:13px;font-weight:700;color:var(--dim);margin:0 0 12px;display:flex;align-items:center;gap:8px}
+  .card-t::before{content:"";width:14px;height:2px;background:var(--ball);border-radius:2px}
+
+  .remind{display:none;gap:12px;align-items:flex-start;background:linear-gradient(135deg,rgba(220,235,75,.16),rgba(220,235,75,.06));border:1px solid rgba(220,235,75,.5);border-radius:16px;padding:14px;margin-bottom:14px}
+  .remind.on{display:flex}
+  .remind svg{width:26px;height:26px;flex-shrink:0;color:var(--ball);margin-top:2px}
+  .remind p{margin:0 0 10px;font-size:14.5px;line-height:1.4}
+  .remind p b{color:var(--ball)}
+  .remind .acts{display:flex;gap:8px;flex-wrap:wrap}
+  .remind button{min-height:40px;border-radius:10px;padding:8px 14px;font-weight:700;font-size:14px;border:1px solid var(--line);background:transparent;color:var(--chalk)}
+  .remind button.go{background:var(--ball);color:var(--ball-ink);border-color:var(--ball)}
+
+  .field{margin-bottom:14px}
+  .field:last-child{margin-bottom:0}
+  .field>label,.lbl{display:block;font-size:13.5px;font-weight:600;color:var(--dim);margin-bottom:7px}
+  input[type=text],input[type=date],input[type=time],input[type=number],input[type=search],textarea,select{
+    width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:16px;color:var(--chalk);min-height:48px}
+  input::placeholder,textarea::placeholder{color:var(--faint)}
+  textarea{min-height:84px;resize:vertical}
+  input:focus-visible,textarea:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--ball);outline-offset:2px}
+  .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+  .choices{display:flex;gap:8px;flex-wrap:wrap}
+  .choice{flex:1 1 0;min-height:46px;border:1px solid var(--line);background:var(--bg);color:var(--dim);border-radius:12px;padding:10px 6px;font-size:14.5px;font-weight:700;text-align:center;transition:background .15s,border-color .15s,color .15s}
+  .choice[aria-pressed=true]{background:var(--ball);border-color:var(--ball);color:var(--ball-ink)}
+  .choice[data-v=TERRA][aria-pressed=true]{background:var(--clay);border-color:var(--clay);color:#fff}
+  .choice[data-v=CEMENTO][aria-pressed=true]{background:var(--hard);border-color:var(--hard);color:#fff}
+  .choice[data-v=ERBA][aria-pressed=true]{background:var(--grass);border-color:var(--grass);color:#fff}
+  .choice[data-v=VITTORIA][aria-pressed=true]{background:var(--win);border-color:var(--win);color:#0B2214}
+  .choice[data-v=SCONFITTA][aria-pressed=true]{background:var(--loss);border-color:var(--loss);color:#2A0E08}
+  .choice[data-v=INTERROTTA][aria-pressed=true]{background:var(--draw);border-color:var(--draw);color:#141A22}
+  @media (prefers-reduced-motion: reduce){.choice{transition:none}}
+  .exp{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;align-items:center}
+  .exp input{text-align:center;font-family:var(--num);font-size:22px;font-weight:700}
+  .exp span{font-size:14px;color:var(--dim)}
+
+  .board{background:#0A1322;border-radius:14px;padding:12px;border:1px solid var(--line)}
+  .score{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:8px;align-items:center}
+  .score .who{font-size:14px;font-weight:700;color:var(--dim);padding-right:6px;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .score .hd{font-size:12px;color:var(--faint);text-align:center;font-weight:600}
+  .score input{text-align:center;padding:6px 2px;font-family:var(--num);font-size:30px;font-weight:800;line-height:1;min-height:56px;background:var(--panel-2);border-color:transparent;color:var(--ball);font-variant-numeric:tabular-nums;-moz-appearance:textfield}
+  .score input::-webkit-outer-spin-button,.score input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .hint{font-size:13.5px;color:var(--faint);margin-top:8px;line-height:1.4}
+  .hint b{color:var(--ball);font-weight:700}
+
+  .btn{width:100%;min-height:54px;border-radius:14px;border:none;background:var(--ball);color:var(--ball-ink);font-family:var(--num);font-weight:800;font-size:21px;letter-spacing:.02em;padding:10px;margin-top:16px;box-shadow:0 8px 24px rgba(220,235,75,.18)}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--dim);box-shadow:none;font-size:18px;margin-top:10px}
+  .edit-banner{display:none;align-items:center;gap:10px;background:rgba(220,235,75,.1);border:1px solid rgba(220,235,75,.45);color:var(--ball);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14.5px;font-weight:600}
+  .edit-banner.on{display:flex}
+
+  .toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:12px}
+  .toolbar select{width:auto}
+  .h2h-box{margin-bottom:12px}
+  .month{font-family:var(--num);font-weight:700;font-size:16px;color:var(--dim);margin:18px 2px 8px;text-transform:capitalize}
+  .month:first-child{margin-top:0}
+  .match{background:var(--panel);border:1px solid var(--line);border-radius:16px;margin-bottom:10px;overflow:hidden}
+  .m-head{display:flex;align-items:center;gap:8px;padding:8px 6px 0 14px;font-size:13px;color:var(--dim)}
+  .surf{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:var(--chalk)}
+  .surf i{width:9px;height:9px;border-radius:3px;background:var(--draw)}
+  .surf[data-v=TERRA] i{background:var(--clay)} .surf[data-v=CEMENTO] i{background:var(--hard)} .surf[data-v=ERBA] i{background:var(--grass)}
+  .m-head .acts{margin-left:auto;display:flex}
+  .icon{background:transparent;border:none;color:var(--faint);width:44px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center}
+  .icon:hover{color:var(--chalk)} .icon.del:hover{color:var(--loss)}
+  .icon svg{width:18px;height:18px}
+  .sb{display:grid;grid-template-columns:minmax(0,1fr) repeat(var(--n,1),34px) 52px;align-items:center;gap:0 2px;padding:4px 14px 12px}
+  .sb .p{display:flex;align-items:center;gap:8px;font-weight:600;font-size:16px;padding:4px 0;overflow:hidden}
+  .sb .p span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sb .p i{width:10px;height:10px;border-radius:50%;flex-shrink:0;background:transparent}
+  .sb .p.win i{background:var(--ball);box-shadow:0 0 0 3px rgba(220,235,75,.18)}
+  .sb .p.win{font-weight:700}
+  .sb .g{font-family:var(--num);font-size:24px;font-weight:700;text-align:center;color:var(--faint);font-variant-numeric:tabular-nums;line-height:1.15}
+  .sb .g.hi{color:var(--chalk)}
+  .sb .res{grid-column:-2;grid-row:1 / span 2;justify-self:end;font-family:var(--num);font-weight:800;font-size:20px;width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--draw-soft);color:var(--draw)}
+  .match[data-e=VITTORIA] .res{background:var(--win-soft);color:var(--win)}
+  .match[data-e=SCONFITTA] .res{background:var(--loss-soft);color:var(--loss)}
+  .m-foot{padding:0 14px 12px;font-size:13.5px;color:var(--dim);margin-top:-4px}
+  .m-note{color:var(--faint);white-space:pre-wrap;overflow-wrap:anywhere;margin-top:2px}
+  .empty{text-align:center;color:var(--dim);padding:40px 16px;font-size:15px}
+  .empty b{display:block;color:var(--chalk);font-family:var(--num);font-size:22px;margin-bottom:6px}
+
+  .years{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:6px}
+  .years .choice{flex:0 0 auto;padding:8px 18px;min-height:42px}
+  .scoreboard{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+  .ring{position:relative;width:110px;height:110px;flex-shrink:0;border-radius:50%;background:conic-gradient(var(--ball) calc(var(--p,0)*3.6deg), var(--bg) 0)}
+  .ring div{position:absolute;inset:11px;border-radius:50%;background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .ring b{font-family:var(--num);font-size:34px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+  .ring span{font-size:12px;color:var(--dim);margin-top:2px}
+  .big{display:flex;gap:20px;flex:1;flex-wrap:wrap}
+  .big div{text-align:center}
+  .big b{display:block;font-family:var(--num);font-size:44px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+  .big span{font-size:13px;color:var(--dim)}
+  .c-w{color:var(--win)}.c-l{color:var(--loss)}.c-d{color:var(--draw)}
+  .kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+  .kv div{font-size:12.5px;color:var(--dim);line-height:1.3}
+  .kv b{display:block;font-family:var(--num);font-size:26px;font-weight:700;color:var(--chalk);font-variant-numeric:tabular-nums;line-height:1.1}
+  .form-dots{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+  .form-dots i{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-style:normal;font-family:var(--num);font-size:15px;font-weight:800;color:#141A22;background:var(--draw)}
+  .form-dots i.w{background:var(--win)}.form-dots i.l{background:var(--loss)}
+  .bd{margin-bottom:16px}.bd:last-child{margin-bottom:0}
+  .bd-h{display:flex;align-items:baseline;gap:8px;margin-bottom:7px;font-size:15px}
+  .bd-h i{width:10px;height:10px;border-radius:3px;flex-shrink:0;align-self:center}
+  .bd-h b{font-weight:700}
+  .bd-h span{margin-left:auto;color:var(--dim);font-size:13.5px;font-variant-numeric:tabular-nums}
+  .bd-h em{font-style:normal;font-family:var(--num);font-weight:700;font-size:19px;color:var(--chalk);margin-left:8px}
+  .bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--bg)}
+  .bar .w{background:var(--win)}.bar .l{background:var(--loss)}.bar .d{background:var(--draw)}
+  .none{font-size:14px;color:var(--faint)}
+  .h2h{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 14px;align-items:center;font-size:15px}
+  .h2h .r{font-family:var(--num);font-weight:800;font-size:20px;font-variant-numeric:tabular-nums}
+  .h2h .d{color:var(--faint);font-size:13px;font-variant-numeric:tabular-nums}
+  .h2h button.n{background:none;border:none;padding:8px 0;text-align:left;color:var(--chalk);min-height:40px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+  .linkbtn{background:none;border:none;color:var(--ball);font-weight:700;padding:10px 0;font-size:14.5px}
+
+  .safe p{margin:0 0 10px;font-size:15px;color:var(--dim);line-height:1.45}
+  .safe p:last-child{margin-bottom:0}
+  .safe p b{color:var(--chalk)}
+  .stack-btn{display:grid;gap:10px}
+  .ub{display:flex;align-items:center;gap:12px;min-height:56px;background:var(--bg);border:1px solid var(--line);color:var(--chalk);border-radius:14px;padding:10px 14px;font-size:15px;font-weight:700;text-align:left;width:100%}
+  .ub[hidden]{display:none}
+  .ub svg{width:22px;height:22px;flex-shrink:0;color:var(--ball)}
+  .ub small{display:block;font-weight:500;color:var(--dim);font-size:13px}
+  .ub.primary{background:var(--ball);color:var(--ball-ink);border-color:var(--ball)}
+  .ub.primary svg{color:var(--ball-ink)} .ub.primary small{color:rgba(20,33,10,.75)}
+  .warn{background:var(--loss-soft);border:1px solid rgba(240,113,90,.5);color:var(--chalk);border-radius:12px;padding:10px 12px;font-size:14.5px;margin-bottom:12px;display:none}
+  .warn.on{display:block}
+  .freq .choice{min-height:42px;font-size:14px}
+
+  .dlg{position:fixed;inset:0;background:rgba(5,10,18,.7);display:none;align-items:flex-end;justify-content:center;z-index:30;padding:16px}
+  .dlg.on{display:flex}
+  .dlg .card{width:100%;max-width:520px;margin-bottom:var(--safe-bottom)}
+  .dlg h3{margin:0 0 8px;font-family:var(--num);font-size:24px}
+  .dlg p{margin:0 0 12px;color:var(--dim);font-size:15px}
+  .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
+  .grid2 .btn{margin-top:0;min-height:50px;font-size:19px}
+  .grid2 .ub{justify-content:center}
+
+  .toast{position:fixed;left:50%;bottom:calc(88px + var(--safe-bottom));transform:translate(-50%,14px);background:var(--chalk);color:var(--bg);padding:8px 8px 8px 18px;border-radius:30px;font-size:15px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:40;max-width:92%;display:flex;align-items:center;gap:10px;min-height:46px}
+  .toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+  .toast button{background:var(--bg);color:var(--ball);border:none;border-radius:20px;padding:8px 14px;font-weight:800;font-size:14px;display:none}
+  .toast button.on{display:block}
+  .toast.plain{padding-right:18px}
+  @media (prefers-reduced-motion: reduce){.toast{transition:none}}
+
+  .tabbar{display:flex;gap:4px;border-top:1px solid var(--line);background:rgba(14,26,43,.95);backdrop-filter:blur(10px);position:sticky;bottom:0;padding:6px 8px calc(6px + var(--safe-bottom));z-index:6}
+  .tab{flex:1;background:none;border:none;color:var(--faint);padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12.5px;font-weight:700;min-height:54px;border-radius:14px}
+  .tab svg{width:22px;height:22px}
+  .tab.active{color:var(--ball);background:rgba(220,235,75,.1)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hero">
+    <svg class="court" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" fill="none" stroke="#fff" stroke-width="2">
+      <rect x="20" y="20" width="360" height="160"/>
+      <line x1="20" y1="40" x2="380" y2="40"/><line x1="20" y1="160" x2="380" y2="160"/>
+      <line x1="200" y1="10" x2="200" y2="190" stroke-width="4"/>
+      <line x1="110" y1="40" x2="110" y2="160"/><line x1="290" y1="40" x2="290" y2="160"/>
+      <line x1="110" y1="100" x2="290" y2="100"/>
+      <line x1="20" y1="100" x2="28" y2="100"/><line x1="372" y1="100" x2="380" y2="100"/>
+    </svg>
+    <div class="hero-top">
+      <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#DCEB4B"/><path d="M50 4C34 20 34 80 50 96M50 4C66 20 66 80 50 96" transform="rotate(35 50 50)" fill="none" stroke="#fff" stroke-width="5"/></svg>
+      <div class="brand">Tennis Log</div>
+      <button class="sync" id="sync" data-s="wait" type="button" aria-label="Stato del salvataggio"><i></i><span id="sync-t">Salvataggio…</span></button>
+      <button class="fs-btn" id="fs-btn" type="button" aria-label="Schermo intero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path id="fs-ico" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+    <div class="record">
+      <div class="rec-main" aria-label="Vittorie e sconfitte"><span id="h-v">0</span><span class="s">–</span><span id="h-s">0</span></div>
+      <div class="rec-side" id="h-side"><b>Stagione</b>vinte – perse</div>
+    </div>
+  </header>
+
+  <main class="view active" id="view-partita">
+    <div class="remind" id="remind-1"></div>
+    <div class="edit-banner" id="edit-banner"><span style="flex:1">Stai modificando una partita salvata</span></div>
+    <form id="form" autocomplete="off">
+      <div class="card">
+        <div class="card-t">Quando e dove</div>
+        <div class="row2">
+          <div class="field"><label for="f-data">Data</label><input type="date" id="f-data" required></div>
+          <div class="field"><label for="f-orario">Orario</label><input type="time" id="f-orario"></div>
+        </div>
+        <div class="field">
+          <span class="lbl">Superficie</span>
+          <div class="choices" data-k="superficie">
+            <button type="button" class="choice" data-v="TERRA" aria-pressed="false">Terra</button>
+            <button type="button" class="choice" data-v="CEMENTO" aria-pressed="false">Cemento</button>
+            <button type="button" class="choice" data-v="ERBA" aria-pressed="false">Erba</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="lbl">Tipo di partita</span>
+          <div class="choices" data-k="tipo">
+            <button type="button" class="choice" data-v="AMICHEVOLE" aria-pressed="false">Amichevole</button>
+            <button type="button" class="choice" data-v="TORNEO" aria-pressed="false">Torneo</button>
+            <button type="button" class="choice" data-v="CAMPIONATO" aria-pressed="false">Campionato</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-t">Avversario</div>
+        <div class="field">
+          <label for="f-avv">Nome e cognome</label>
+          <input type="text" id="f-avv" list="opp-list" placeholder="Es. Mario Rossi" required>
+          <datalist id="opp-list"></datalist>
+          <div class="hint" id="h2h-hint"></div>
+        </div>
+        <div class="field">
+          <span class="lbl">Età</span>
+          <div class="choices" data-k="eta">
+            <button type="button" class="choice" data-v="OVER" aria-pressed="false">Over</button>
+            <button type="button" class="choice" data-v="UNDER" aria-pressed="false">Under</button>
+            <button type="button" class="choice" data-v="NESSUNO" aria-pressed="false">Nessuno</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="f-exp">Anni di esperienza in campo</label>
+          <div class="exp">
+            <input type="number" id="f-exp" inputmode="numeric" min="0" max="80" placeholder="–">
+            <span>da quanti anni gioca a tennis (facoltativo)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-t">Punteggio</div>
+        <div class="board">
+          <div class="score">
+            <span></span><span class="hd">1° set</span><span class="hd">2° set</span><span class="hd">3° set</span>
+            <span class="who">Io</span>
+            <input type="number" inputmode="numeric" min="0" max="99" id="s1a" aria-label="1° set, miei game">
+            <input type="number" inputmode="numeric" min="0" max="99" id="s2a" aria-label="2° set, miei game">
+            <input type="number" inputmode="numeric" min="0" max="99" id="s3a" aria-label="3° set, miei game">
+            <span class="who" id="who-b">Avv.</span>
+            <input type="number" inputmode="numeric" min="0" max="99" id="s1b" aria-label="1° set, game avversario">
+            <input type="number" inputmode="numeric" min="0" max="99" id="s2b" aria-label="2° set, game avversario">
+            <input type="number" inputmode="numeric" min="0" max="99" id="s3b" aria-label="3° set, game avversario">
+          </div>
+        </div>
+        <div class="hint">Super tie-break: scrivi i punti nel 3° set, ad esempio 10 e 8.</div>
+        <div class="field" style="margin-top:14px">
+          <span class="lbl">Risultato</span>
+          <div class="choices" data-k="esito">
+            <button type="button" class="choice" data-v="VITTORIA" aria-pressed="false">Vittoria</button>
+            <button type="button" class="choice" data-v="SCONFITTA" aria-pressed="false">Sconfitta</button>
+            <button type="button" class="choice" data-v="INTERROTTA" aria-pressed="false">Interrotta</button>
+          </div>
+          <div class="hint" id="esito-hint"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="field">
+          <label for="f-note">Note (facoltative)</label>
+          <textarea id="f-note" placeholder="Circolo, condizioni, cosa ha funzionato…"></textarea>
+        </div>
+      </div>
+      <button type="submit" class="btn" id="btn-save">Salva partita</button>
+      <button type="button" class="btn ghost" id="btn-cancel" hidden>Annulla modifica</button>
+    </form>
+  </main>
+
+  <main class="view" id="view-storico">
+    <div class="toolbar">
+      <input type="search" id="q" placeholder="Cerca avversario, circolo, nota…" aria-label="Cerca">
+      <select id="f-year" aria-label="Anno"></select>
+    </div>
+    <div class="h2h-box" id="h2h-box"></div>
+    <div id="list"></div>
+  </main>
+
+  <main class="view" id="view-stats">
+    <div class="years" id="years"></div>
+    <div class="card">
+      <div class="scoreboard">
+        <div class="ring" id="ring"><div><b id="pct">0%</b><span>vittorie</span></div></div>
+        <div class="big">
+          <div><b class="c-w" id="t-v">0</b><span>Vinte</span></div>
+          <div><b class="c-l" id="t-s">0</b><span>Perse</span></div>
+          <div><b class="c-d" id="t-i">0</b><span>Interrotte</span></div>
+        </div>
+      </div>
+      <div class="kv">
+        <div><b id="k-sets">0–0</b>Set vinti–persi</div>
+        <div><b id="k-games">0–0</b>Game vinti–persi</div>
+        <div><b id="k-streak">–</b>Serie attuale</div>
+      </div>
+      <div style="margin-top:14px;font-size:13px;color:var(--dim)">Ultime 10 partite, la più recente a destra</div>
+      <div class="form-dots" id="form-dots"></div>
+    </div>
+    <h2>Per superficie</h2>
+    <div class="card" id="st-sup"></div>
+    <h2>Per esperienza dell'avversario</h2>
+    <div class="card" id="st-exp"></div>
+    <h2>Per età dell'avversario</h2>
+    <div class="card" id="st-eta"></div>
+    <h2>Per tipo di partita</h2>
+    <div class="card" id="st-tipo"></div>
+    <h2>Testa a testa</h2>
+    <div class="card" id="st-h2h"></div>
+  </main>
+
+  <main class="view" id="view-dati">
+    <div class="remind" id="remind-2"></div>
+    <div class="warn" id="warn"></div>
+    <div class="card safe" id="install-card">
+      <div class="card-t">Installa l'app</div>
+      <p>Installata sulla schermata Home, Tennis Log si apre <b>subito a schermo intero</b>, senza barre e senza avvisi, e funziona anche senza rete.</p>
+      <button class="ub primary" id="b-install" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span>Installa Tennis Log<small>Aggiunge l'icona alla schermata Home</small></span></button>
+      <p style="margin-top:12px">Se il pulsante non compare: in Chrome tocca i tre puntini in alto a destra e scegli <b>Installa app</b> (o <b>Aggiungi a schermata Home</b>).</p>
+    </div>
+    <div class="card safe">
+      <div class="card-t">Dove sono le tue partite</div>
+      <p id="safe-main"></p>
+      <p>Le partite non escono mai dal telefono da sole: nessun account e nessun server. Per averle al sicuro anche fuori dal telefono, salva ogni tanto una copia su Google Drive.</p>
+      <p id="safe-count"></p>
+    </div>
+    <div class="card safe">
+      <div class="card-t">Copia di sicurezza su Google Drive</div>
+      <p id="backup-info"></p>
+      <div class="stack-btn">
+        <button class="ub primary" id="b-xlsx" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg><span>Salva in Excel<small>Scegli Drive: si apre con Excel o Fogli Google e contiene anche il backup completo</small></span></button>
+        <button class="ub" id="b-down" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span>Salva backup (file JSON)<small>File piccolo da reimportare nell'app</small></span></button>
+        <button class="ub" id="b-copy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg><span>Copia backup<small>Da incollare in una nota o in una mail a te stesso</small></span></button>
+      </div>
+      <p style="margin-top:14px">Quando tocchi “Salva”, si apre il menu Condividi di Android: scegli <b>Drive</b> e conferma. Se cambi telefono, installi l'app e reimporti il file.</p>
+    </div>
+    <div class="card safe">
+      <div class="card-t">Promemoria backup</div>
+      <p>Ricordami di fare una copia di sicurezza:</p>
+      <div class="choices freq" id="freq">
+        <button type="button" class="choice" data-v="7" aria-pressed="false">Ogni settimana</button>
+        <button type="button" class="choice" data-v="14" aria-pressed="false">Ogni 2 settimane</button>
+        <button type="button" class="choice" data-v="30" aria-pressed="false">Ogni mese</button>
+      </div>
+      <p style="margin-top:10px">Il promemoria compare anche dopo 5 partite nuove non ancora copiate.</p>
+    </div>
+    <div class="card safe">
+      <div class="card-t">Copie automatiche sul telefono</div>
+      <p>Ogni giorno in cui usi l'app ne salvo una copia (ultimi 10 giorni). “Recupera” aggiunge le partite mancanti senza cancellare nulla.</p>
+      <div id="auto-list"></div>
+    </div>
+    <div class="card safe">
+      <div class="card-t">Ripristina</div>
+      <div class="grid2" style="margin-top:0">
+        <button class="ub" id="b-file" type="button">Importa da file</button>
+        <button class="ub" id="b-paste" type="button">Incolla backup</button>
+      </div>
+      <p style="margin-top:12px;font-size:14px">L'importazione <b>aggiunge</b> le partite mancanti e non cancella mai quelle già salvate. Funziona con i file Excel e i backup di questa app e con quelli delle versioni precedenti.</p>
+      <p style="font-size:14px"><b>Dalla versione su Claude:</b> lì vai su Dati e tocca “Copia backup”, poi qui tocca “Incolla backup”.</p>
+      <input type="file" id="file" accept=".json,.xlsx,application/json,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+    </div>
+  </main>
+
+  <nav class="tabbar">
+    <button class="tab active" data-view="partita" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Partita</button>
+    <button class="tab" data-view="storico" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Storico</button>
+    <button class="tab" data-view="stats" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>Statistiche</button>
+    <button class="tab" data-view="dati" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Dati</button>
+  </nav>
+</div>
+
+<div class="dlg" id="dlg-paste" role="dialog" aria-modal="true" aria-labelledby="dp-t">
+  <div class="card">
+    <h3 id="dp-t">Incolla un backup</h3>
+    <p>Incolla qui il testo del backup. Le partite già presenti restano dove sono.</p>
+    <textarea id="paste-text" style="min-height:140px" aria-label="Testo del backup"></textarea>
+    <div class="grid2">
+      <button class="ub" id="dp-no" type="button">Annulla</button>
+      <button class="btn" id="dp-ok" type="button">Importa</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast plain" id="toast" role="status" aria-live="polite"><span id="toast-t"></span><button id="toast-b" type="button">Annulla</button></div>
+
+<script>
+{
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const pad = n => String(n).padStart(2, '0');
+  const isoOf = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const todayISO = () => isoOf(new Date());
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const LABEL = {
+    ERBA:'Erba', TERRA:'Terra', CEMENTO:'Cemento',
+    OVER:'Over', UNDER:'Under', NESSUNO:'Nessuno',
+    AMICHEVOLE:'Amichevole', TORNEO:'Torneo', CAMPIONATO:'Campionato',
+    VITTORIA:'Vittoria', SCONFITTA:'Sconfitta', INTERROTTA:'Interrotta', PAREGGIO:'Pareggio'
+  };
+  const lab = v => LABEL[v] || v || '';
+  const DAY = 86400000;
+  const installed = matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
+  /* ================= Salvataggio sul telefono: doppia copia + copie automatiche ================= */
+  // 1) localStorage (immediato)  2) IndexedDB (più robusto)  3) copie automatiche giornaliere in IndexedDB
+  const LS = 'tennisLog_pwa_v3';
+  const FIELDS = ['data','orario','avversario','superficie','eta','esperienza','tipo','set1','set2','set3','esito','note','createdAt','updatedAt'];
+  function normalize(m){
+    const o = { id: String(m.id) };
+    FIELDS.forEach(f => { if (m[f] != null && m[f] !== '') o[f] = (f === 'createdAt' || f === 'updatedAt') ? Number(m[f]) || 0 : String(m[f]).slice(0, 2000); });
+    if (!o.esito) o.esito = 'INTERROTTA';
+    return o;
+  }
+  const validId = id => typeof id === 'string' && /^[A-Za-z0-9_\-.~:@+]{1,150}$/.test(id);
+  const blank = () => ({ rev: 0, matches: {}, lastBackup: null, backupN: 0, freq: 14, snooze: 0 });
+
+  function readLS(){
+    try { const s = JSON.parse(localStorage.getItem(LS) || 'null'); if (s && s.matches) return Object.assign(blank(), s); } catch (e) {}
+    return null;
+  }
+  let store = readLS() || blank();
+  // Vecchie versioni sullo stesso indirizzo
+  if (!store.rev) {
+    ['tennisLogMatches_v1'].forEach(k => {
+      try { const old = JSON.parse(localStorage.getItem(k) || 'null'); if (Array.isArray(old)) old.forEach(m => { if (m && m.id && m.data && m.avversario && validId(String(m.id))) { const n = normalize(m); if (!store.matches[n.id]) store.matches[n.id] = n; } }); } catch (e) {}
+    });
+  }
+
+  let idb = null, lsOk = true, idbOk = true, persisted = false;
+  function openIDB(){
+    return new Promise((res, rej) => {
+      if (!window.indexedDB) return rej(new Error('noidb'));
+      const r = indexedDB.open('tennislog', 1);
+      r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv'); if (!d.objectStoreNames.contains('snap')) d.createObjectStore('snap'); };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+  }
+  const idbReq = (storeName, mode, fn) => new Promise((res, rej) => {
+    if (!idb) return rej(new Error('noidb'));
+    const tx = idb.transaction(storeName, mode); const st = tx.objectStore(storeName);
+    let out; const r = fn(st); if (r) r.onsuccess = () => { out = r.result; };
+    tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
+  });
+
+  let saveChain = Promise.resolve();
+  function persist(){
+    store.rev = (store.rev || 0) + 1;
+    const json = JSON.stringify(store);
+    try { localStorage.setItem(LS, json); lsOk = true; } catch (e) { lsOk = false; }
+    const copy = JSON.parse(json);
+    if (idb) saveChain = saveChain.then(() => idbReq('kv', 'readwrite', st => st.put(copy, 'state')).then(() => { idbOk = true; }, () => { idbOk = false; })).then(updateStatus, updateStatus);
+    updateStatus();
+  }
+  async function dailySnapshot(){
+    if (!idb || !Object.keys(store.matches).length) return;
+    const key = todayISO();
+    try {
+      await idbReq('snap', 'readwrite', st => st.put({ at: Date.now(), matches: store.matches }, key));
+      const keys = (await idbReq('snap', 'readonly', st => st.getAllKeys())) || [];
+      const old = keys.sort().reverse().slice(10);
+      for (const k of old) await idbReq('snap', 'readwrite', st => st.delete(k));
+    } catch (e) {}
+  }
+
+  (async () => {
+    try {
+      idb = await openIDB();
+      const saved = await idbReq('kv', 'readonly', st => st.get('state'));
+      if (saved && saved.matches && (saved.rev || 0) > (store.rev || 0)) {
+        // IndexedDB è più aggiornato (es. localStorage pulito): uso quello, senza perdere nulla di nuovo
+        const merged = Object.assign(blank(), saved);
+        Object.values(store.matches).forEach(m => { const cur = merged.matches[m.id]; if (!cur || (m.updatedAt || 0) > (cur.updatedAt || 0)) merged.matches[m.id] = m; });
+        store = merged;
+      }
+      persist();
+      await dailySnapshot();
+    } catch (e) { idbOk = false; idb = null; persist(); }
+    try { if (navigator.storage && navigator.storage.persist) persisted = (await navigator.storage.persisted()) || (await navigator.storage.persist()); } catch (e) {}
+    renderAll();
+  })();
+  addEventListener('storage', e => { if (e.key === LS) { const s = readLS(); if (s && s.rev > store.rev) { store = s; renderAll(); } } });
+
+  const allMatches = () => Object.values(store.matches);
+
+  function updateStatus(){
+    let s, txt;
+    if (!lsOk && !idbOk) { s = 'local'; txt = 'Errore salvataggio'; }
+    else if (!persisted) { s = 'wait'; txt = 'Salvato sul telefono'; }
+    else { s = 'ok'; txt = 'Salvato sul telefono'; }
+    $('sync').dataset.s = s; $('sync-t').textContent = txt;
+    const total = allMatches().length;
+    $('safe-main').innerHTML = (!lsOk && !idbOk)
+      ? '<b>Attenzione:</b> il telefono sta rifiutando il salvataggio (memoria piena o navigazione in incognito). Fai subito una copia su Google Drive.'
+      : '<b>Le partite sono salvate su questo telefono</b>, in due copie separate, e ogni giorno l\'app ne tiene una copia automatica (ultimi 10 giorni).' + (persisted ? ' Android ha confermato la <b>memoria protetta</b>: non viene cancellata per fare spazio.' : (installed ? '' : ' Installa l\'app sulla schermata Home per proteggerle meglio.'));
+    $('safe-count').innerHTML = 'Partite registrate: <b>' + total + '</b>';
+    const msgs = [];
+    if (!lsOk || !idbOk) msgs.push('Una delle due copie sul telefono non si salva: fai una copia su Google Drive.');
+    $('warn').textContent = msgs.join(' '); $('warn').classList.toggle('on', msgs.length > 0);
+    const since = total - (store.backupN || 0);
+    $('backup-info').innerHTML = store.lastBackup
+      ? 'Ultima copia: <b>' + esc(fmtDate(isoOf(new Date(store.lastBackup)))) + '</b>' + (since > 0 ? ' · da allora <b>' + since + '</b> partit' + (since === 1 ? 'a nuova' : 'e nuove') : ' · aggiornata') + '.'
+      : 'Se perdi o cambi telefono, le partite si recuperano solo da una copia. Salvala su Google Drive.';
+    renderReminder();
+  }
+  $('sync').addEventListener('click', () => switchView('dati'));
+
+  function upsert(m){
+    const now = Date.now();
+    m.updatedAt = now; if (!m.createdAt) m.createdAt = now;
+    store.matches[m.id] = normalize(m);
+    persist(); renderAll(); dailySnapshot();
+  }
+  function removeMatch(id){
+    const m = store.matches[id];
+    if (!m) return null;
+    delete store.matches[id];
+    persist(); renderAll();
+    return m;
+  }
+
+  /* ================= Utilità ================= */
+  function fmtDate(iso){ if (!iso) return ''; const p = iso.split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : iso; }
+  const MESI = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+  const GIORNI = ['dom','lun','mar','mer','gio','ven','sab'];
+  function dayLabel(iso){ const p = (iso || '').split('-').map(Number); if (p.length !== 3 || !p[0]) return iso || ''; const d = new Date(p[0], p[1] - 1, p[2]); return GIORNI[d.getDay()] + ' ' + p[2] + ' ' + MESI[p[1] - 1].slice(0, 3); }
+  function parseSet(s){
+    if (!s) return null;
+    const m = String(s).match(/^\s*(\d{1,2})\s*[\/\-–:]\s*(\d{1,2})/);
+    return m ? [Number(m[1]), Number(m[2])] : null;
+  }
+  const setsOf = m => [m.set1, m.set2, m.set3].map(parseSet).filter(Boolean);
+  const sortKey = m => (m.data || '') + ' ' + (m.orario || '00:00') + ' ' + String(m.createdAt || 0).padStart(15, '0');
+  const byDateDesc = (a, b) => sortKey(b).localeCompare(sortKey(a));
+  const oppKey = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const yearOf = m => (m.data || '').slice(0, 4);
+  const expNum = m => { const n = parseInt(m.esperienza, 10); return isNaN(n) ? null : n; };
+  const EXP_BANDS = [
+    { label: 'Meno di 3 anni', test: n => n < 3 },
+    { label: 'Da 3 a 5 anni', test: n => n >= 3 && n <= 5 },
+    { label: 'Da 6 a 10 anni', test: n => n >= 6 && n <= 10 },
+    { label: 'Più di 10 anni', test: n => n > 10 }
+  ];
+  function gamesOf(m){
+    let sw = 0, sl = 0, gw = 0, gl = 0;
+    setsOf(m).forEach(([a, b], idx) => {
+      if (a > b) sw++; else if (b > a) sl++;
+      if (!(idx === 2 && (a >= 10 || b >= 10))) { gw += a; gl += b; }
+    });
+    return { sw, sl, gw, gl };
+  }
+  function count(list){
+    let v = 0, s = 0, i = 0;
+    list.forEach(m => { if (m.esito === 'VITTORIA') v++; else if (m.esito === 'SCONFITTA') s++; else i++; });
+    return { v, s, i, n: list.length };
+  }
+
+  /* ================= Schede ================= */
+  const views = { partita: $('view-partita'), storico: $('view-storico'), stats: $('view-stats'), dati: $('view-dati') };
+  const tabs = document.querySelectorAll('.tab');
+  tabs.forEach(t => t.addEventListener('click', () => switchView(t.dataset.view)));
+  function switchView(name){
+    Object.keys(views).forEach(k => views[k].classList.toggle('active', k === name));
+    tabs.forEach(t => { const on = t.dataset.view === name; t.classList.toggle('active', on); on ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current'); });
+    scrollTo(0, 0);
+    renderAll();
+    if (name === 'dati') renderSnapshots();
+  }
+
+  /* ================= Modulo partita ================= */
+  let fs = { superficie: null, eta: null, tipo: null, esito: null };
+  let esitoManual = false, editingId = null;
+  document.querySelectorAll('#form .choices').forEach(g => {
+    g.addEventListener('click', e => {
+      const b = e.target.closest('.choice'); if (!b) return;
+      const k = g.dataset.k;
+      fs[k] = (fs[k] === b.dataset.v && k === 'tipo') ? null : b.dataset.v;
+      if (k === 'esito') esitoManual = true;
+      paintChoices(); snapDraft();
+    });
+  });
+  function paintChoices(){
+    document.querySelectorAll('#form .choices').forEach(g => {
+      g.querySelectorAll('.choice').forEach(b => b.setAttribute('aria-pressed', String(fs[g.dataset.k] === b.dataset.v)));
+    });
+  }
+  const SC = ['s1a','s1b','s2a','s2b','s3a','s3b'];
+  function readSets(){
+    const out = [];
+    for (let i = 1; i <= 3; i++) {
+      const a = $('s' + i + 'a').value.trim(), b = $('s' + i + 'b').value.trim();
+      out.push(a !== '' && b !== '' ? a + '/' + b : (a !== '' || b !== '' ? 'INCOMPLETO' : ''));
+    }
+    return out;
+  }
+  function suggestEsito(){
+    let w = 0, l = 0;
+    for (let i = 1; i <= 3; i++) {
+      const a = $('s' + i + 'a').value, b = $('s' + i + 'b').value;
+      if (a === '' || b === '') continue;
+      if (+a > +b) w++; else if (+b > +a) l++;
+    }
+    const h = $('esito-hint');
+    if (!w && !l) { h.textContent = ''; return; }
+    const sug = w > l ? 'VITTORIA' : l > w ? 'SCONFITTA' : null;
+    if (sug && !esitoManual) { fs.esito = sug; paintChoices(); }
+    h.innerHTML = 'Set: <b>' + w + '–' + l + '</b>' + (sug && fs.esito !== sug ? ' · dal punteggio risulterebbe ' + lab(sug).toLowerCase() : '');
+  }
+  SC.forEach(id => $(id).addEventListener('input', () => { suggestEsito(); snapDraft(); }));
+
+  function prevOf(name, excludeId){
+    const k = oppKey(name); if (!k) return [];
+    return allMatches().filter(m => oppKey(m.avversario) === k && m.id !== excludeId).sort(byDateDesc);
+  }
+  function showH2HHint(){
+    const ms = prevOf($('f-avv').value, editingId);
+    const first = $('f-avv').value.trim().split(/\s+/)[0];
+    $('who-b').textContent = first || 'Avv.';
+    if (!ms.length) { $('h2h-hint').textContent = ''; return; }
+    const c = count(ms);
+    $('h2h-hint').innerHTML = 'Precedenti: <b>' + c.v + '–' + c.s + '</b> in ' + c.n + ' partit' + (c.n === 1 ? 'a' : 'e') + ' · ultima il ' + esc(fmtDate(ms[0].data)) + ' (' + esc(lab(ms[0].esito).toLowerCase()) + ')';
+  }
+  function autofillOpponent(){
+    if (editingId) return;
+    const ms = prevOf($('f-avv').value);
+    if (!ms.length) return;
+    const withEta = ms.find(m => m.eta), withExp = ms.find(m => expNum(m) != null);
+    if (!fs.eta && withEta) fs.eta = withEta.eta;
+    if ($('f-exp').value === '' && withExp) {
+      const yrs = Math.max(0, Number(todayISO().slice(0, 4)) - (Number(yearOf(withExp)) || Number(todayISO().slice(0, 4))));
+      $('f-exp').value = expNum(withExp) + yrs;
+    }
+    paintChoices();
+  }
+  $('f-avv').addEventListener('input', () => { showH2HHint(); snapDraft(); });
+  $('f-avv').addEventListener('change', () => { autofillOpponent(); snapDraft(); });
+  ['f-data','f-orario','f-note','f-exp'].forEach(id => $(id).addEventListener('input', snapDraft));
+
+  function resetForm(){
+    $('form').reset();
+    $('f-data').value = todayISO();
+    fs = { superficie: null, eta: null, tipo: null, esito: null };
+    esitoManual = false; editingId = null;
+    paintChoices();
+    $('esito-hint').textContent = ''; $('h2h-hint').textContent = ''; $('who-b').textContent = 'Avv.';
+    $('btn-save').textContent = 'Salva partita';
+    $('btn-cancel').hidden = true; $('edit-banner').classList.remove('on');
+    clearDraft();
+  }
+  function loadIntoForm(m){
+    resetForm();
+    editingId = m.id;
+    $('f-data').value = m.data || '';
+    $('f-orario').value = m.orario || '';
+    $('f-avv').value = m.avversario || '';
+    $('f-exp').value = m.esperienza || '';
+    $('f-note').value = m.note || '';
+    [m.set1, m.set2, m.set3].forEach((s, i) => { const p = parseSet(s); if (p) { $('s' + (i + 1) + 'a').value = p[0]; $('s' + (i + 1) + 'b').value = p[1]; } });
+    fs = { superficie: m.superficie || null, eta: m.eta || null, tipo: m.tipo || null, esito: m.esito === 'PAREGGIO' ? 'INTERROTTA' : (m.esito || null) };
+    esitoManual = true;
+    paintChoices(); suggestEsito(); showH2HHint();
+    $('btn-save').textContent = 'Salva modifiche';
+    $('btn-cancel').hidden = false; $('edit-banner').classList.add('on');
+    switchView('partita');
+    snapDraft();
+  }
+  $('btn-cancel').addEventListener('click', () => { resetForm(); switchView('storico'); });
+
+  $('form').addEventListener('submit', e => {
+    e.preventDefault();
+    const avv = $('f-avv').value.trim(), data = $('f-data').value;
+    if (!data) return toast('Inserisci la data');
+    if (!avv) return toast("Inserisci l'avversario");
+    if (!fs.superficie) return toast('Scegli la superficie');
+    if (!fs.eta) return toast("Scegli l'età dell'avversario");
+    const expRaw = $('f-exp').value.trim();
+    if (expRaw !== '' && !(/^\d{1,2}$/.test(expRaw))) return toast('Anni di esperienza: scrivi un numero da 0 a 80');
+    const sets = readSets();
+    if (sets.includes('INCOMPLETO')) return toast('Completa il punteggio del set (tuo e dell\'avversario)');
+    if (!fs.esito) return toast('Scegli il risultato');
+    const prev = editingId ? store.matches[editingId] : null;
+    upsert({
+      id: prev ? prev.id : 'm' + Date.now() + Math.random().toString(36).slice(2, 6),
+      createdAt: prev ? prev.createdAt : 0,
+      data, orario: $('f-orario').value, avversario: avv,
+      superficie: fs.superficie, eta: fs.eta, esperienza: expRaw === '' ? '' : String(Number(expRaw)), tipo: fs.tipo || '',
+      set1: sets[0], set2: sets[1], set3: sets[2],
+      esito: fs.esito, note: $('f-note').value.trim()
+    });
+    resetForm();
+    toast(prev ? 'Modifiche salvate' : 'Partita salvata');
+    if (prev) switchView('storico');
+  });
+
+  /* Bozza: sopravvive se chiudi l'app a metà */
+  const DRAFT = 'tennisLog_pwa_draft';
+  const DRAFT_IDS = ['f-data','f-orario','f-avv','f-exp','f-note'].concat(SC);
+  function getDraft(){ const f = {}; DRAFT_IDS.forEach(id => f[id] = $(id).value); return { f, fs, esitoManual, editingId }; }
+  function snapDraft(){ try { localStorage.setItem(DRAFT, JSON.stringify(getDraft())); } catch (e) {} }
+  function clearDraft(){ try { localStorage.removeItem(DRAFT); } catch (e) {} }
+  function restoreDraft(d){
+    if (!d || !d.f) return;
+    const any = ['f-avv','f-note','f-exp'].concat(SC).some(id => d.f[id]) || d.editingId;
+    if (!any) return;
+    if (d.editingId && store.matches[d.editingId]) loadIntoForm(store.matches[d.editingId]);
+    Object.keys(d.f).forEach(id => { if ($(id)) $(id).value = d.f[id]; });
+    fs = Object.assign({ superficie: null, eta: null, tipo: null, esito: null }, d.fs || {});
+    esitoManual = !!d.esitoManual;
+    paintChoices(); suggestEsito(); showH2HHint();
+  }
+
+  /* ================= Testata ================= */
+  function renderHero(){
+    const y = todayISO().slice(0, 4);
+    let ms = allMatches().filter(m => yearOf(m) === y), label = 'Stagione ' + y;
+    if (!ms.length && allMatches().length) { ms = allMatches(); label = 'Totale'; }
+    const c = count(ms), dec = c.v + c.s;
+    $('h-v').textContent = c.v; $('h-s').textContent = c.s;
+    $('h-side').innerHTML = '<b>' + esc(label) + '</b>' + (dec ? Math.round(c.v / dec * 100) + '% di vittorie' : 'vinte – perse');
+  }
+
+  /* ================= Storico ================= */
+  const ICON = {
+    edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+    del: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg>',
+    shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>'
+  };
+  function yearsList(){ return Array.from(new Set(allMatches().map(yearOf).filter(Boolean))).sort().reverse(); }
+  function fillYearSelect(){
+    const sel = $('f-year'), cur = sel.value;
+    sel.innerHTML = '<option value="">Tutti gli anni</option>' + yearsList().map(y => '<option value="' + esc(y) + '">' + esc(y) + '</option>').join('');
+    if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+  }
+  $('q').addEventListener('input', renderStorico);
+  $('f-year').addEventListener('change', renderStorico);
+
+  function matchCard(m){
+    const sets = setsOf(m);
+    const iWin = m.esito === 'VITTORIA', oWin = m.esito === 'SCONFITTA';
+    const cells = side => sets.length
+      ? sets.map(([a, b]) => { const mine = side === 0 ? a : b, other = side === 0 ? b : a; return '<span class="g' + (mine > other ? ' hi' : '') + '">' + mine + '</span>'; }).join('')
+      : '<span class="g">–</span>';
+    const res = iWin ? 'V' : oWin ? 'S' : (m.esito === 'PAREGGIO' ? 'P' : 'I');
+    const exp = expNum(m);
+    const info = [lab(m.eta), exp != null ? exp + (exp === 1 ? ' anno' : ' anni') + ' di esperienza' : '', lab(m.tipo)].filter(Boolean).map(esc).join(' · ');
+    return '<div class="match" data-e="' + esc(m.esito) + '">' +
+      '<div class="m-head"><span class="surf" data-v="' + esc(m.superficie) + '"><i></i>' + esc(lab(m.superficie)) + '</span><span>' + esc(dayLabel(m.data)) + (m.orario ? ' · ' + esc(m.orario) : '') + '</span>' +
+        '<span class="acts"><button class="icon" type="button" data-edit="' + esc(m.id) + '" aria-label="Modifica partita">' + ICON.edit + '</button>' +
+        '<button class="icon del" type="button" data-del="' + esc(m.id) + '" aria-label="Elimina partita">' + ICON.del + '</button></span></div>' +
+      '<div class="sb" style="--n:' + Math.max(sets.length, 1) + '">' +
+        '<div class="p' + (iWin ? ' win' : '') + '"><i></i><span>Io</span></div>' + cells(0) + '<div class="res" aria-label="' + esc(lab(m.esito)) + '">' + res + '</div>' +
+        '<div class="p' + (oWin ? ' win' : '') + '"><i></i><span>' + esc(m.avversario) + '</span></div>' + cells(1) +
+      '</div>' +
+      ((info || m.note) ? '<div class="m-foot">' + info + (m.note ? '<div class="m-note">' + esc(m.note) + '</div>' : '') + '</div>' : '') +
+    '</div>';
+  }
+  function filteredStorico(){
+    const q = oppKey($('q').value), y = $('f-year').value;
+    return allMatches().filter(m => (!y || yearOf(m) === y) && (!q || oppKey([m.avversario, m.note, lab(m.tipo), lab(m.superficie)].join(' ')).includes(q))).sort(byDateDesc);
+  }
+  function renderStorico(){
+    fillYearSelect();
+    const list = $('list');
+    if (!allMatches().length) {
+      list.innerHTML = '<div class="empty"><b>Nessuna partita registrata</b>Vai su “Partita” per aggiungere il primo risultato, oppure importa le partite da “Dati”.</div>';
+      $('h2h-box').innerHTML = ''; return;
+    }
+    const rows = filteredStorico();
+    const opps = new Set(rows.map(m => oppKey(m.avversario)));
+    if ($('q').value.trim() && opps.size === 1) {
+      const c = count(rows);
+      $('h2h-box').innerHTML = '<div class="card" style="padding:12px 14px;font-size:15px">Contro <b>' + esc(rows[0].avversario) + '</b>: <b class="c-w">' + c.v + '</b> vinte, <b class="c-l">' + c.s + '</b> perse su ' + c.n + '</div>';
+    } else $('h2h-box').innerHTML = '';
+    let lastMonth = '', html = '';
+    rows.forEach(m => {
+      const mk = (m.data || '').slice(0, 7);
+      if (mk !== lastMonth) { lastMonth = mk; const p = mk.split('-'); html += '<div class="month">' + esc(p.length === 2 && MESI[Number(p[1]) - 1] ? MESI[Number(p[1]) - 1] + ' ' + p[0] : mk) + '</div>'; }
+      html += matchCard(m);
+    });
+    list.innerHTML = rows.length ? html : '<div class="empty"><b>Nessun risultato</b>Prova a cambiare la ricerca o l\'anno.</div>';
+  }
+  $('list').addEventListener('click', e => {
+    const ed = e.target.closest('[data-edit]'), dl = e.target.closest('[data-del]');
+    if (ed) { const m = store.matches[ed.dataset.edit]; if (m) loadIntoForm(m); }
+    if (dl) {
+      const removed = removeMatch(dl.dataset.del);
+      if (removed) toast('Partita eliminata', 'Annulla', () => { store.matches[removed.id] = removed; persist(); renderAll(); toast('Partita ripristinata'); }, 7000);
+    }
+  });
+
+  /* ================= Statistiche ================= */
+  let statYear = '', h2hAll = false;
+  $('years').addEventListener('click', e => { const b = e.target.closest('.choice'); if (!b) return; statYear = b.dataset.v; renderStats(); });
+  function breakdown(el, groups){
+    el.innerHTML = groups.map(g => {
+      const c = count(g.items), dec = c.v + c.s;
+      if (!c.n) return '<div class="bd"><div class="bd-h"><i style="background:' + g.color + '"></i><b>' + esc(g.label) + '</b><span>nessuna partita</span></div></div>';
+      const pv = c.v / c.n * 100, ps = c.s / c.n * 100, pi = c.i / c.n * 100;
+      return '<div class="bd"><div class="bd-h"><i style="background:' + g.color + '"></i><b>' + esc(g.label) + '</b><span>' + c.v + '–' + c.s + (c.i ? ' (+' + c.i + ' int.)' : '') + '</span>' + (dec ? '<em>' + Math.round(c.v / dec * 100) + '%</em>' : '') + '</div>' +
+        '<div class="bar">' + (pv ? '<div class="w" style="width:' + pv + '%"></div>' : '') + (ps ? '<div class="l" style="width:' + ps + '%"></div>' : '') + (pi ? '<div class="d" style="width:' + pi + '%"></div>' : '') + '</div></div>';
+    }).join('');
+  }
+  function h2hGroups(ms){
+    const groups = {};
+    ms.slice().sort(byDateDesc).forEach(m => { const k = oppKey(m.avversario); (groups[k] = groups[k] || { name: m.avversario, items: [] }).items.push(m); });
+    return Object.values(groups).sort((a, b) => b.items.length - a.items.length || a.name.localeCompare(b.name));
+  }
+  function renderStats(){
+    const ys = yearsList();
+    if (statYear && !ys.includes(statYear)) statYear = '';
+    $('years').innerHTML = [''].concat(ys).map(y => '<button type="button" class="choice" data-v="' + esc(y) + '" aria-pressed="' + (y === statYear) + '">' + (y ? esc(y) : 'Sempre') + '</button>').join('');
+    const ms = allMatches().filter(m => !statYear || yearOf(m) === statYear);
+    const c = count(ms), dec = c.v + c.s;
+    const pct = dec ? Math.round(c.v / dec * 100) : 0;
+    $('t-v').textContent = c.v; $('t-s').textContent = c.s; $('t-i').textContent = c.i;
+    $('pct').textContent = pct + '%'; $('ring').style.setProperty('--p', pct);
+    const tot = ms.reduce((a, m) => { const g = gamesOf(m); a.sw += g.sw; a.sl += g.sl; a.gw += g.gw; a.gl += g.gl; return a; }, { sw: 0, sl: 0, gw: 0, gl: 0 });
+    $('k-sets').textContent = tot.sw + '–' + tot.sl; $('k-games').textContent = tot.gw + '–' + tot.gl;
+    const decided = ms.filter(m => m.esito === 'VITTORIA' || m.esito === 'SCONFITTA').sort(byDateDesc);
+    let streak = '–';
+    if (decided.length) { const e0 = decided[0].esito; let k = 0; while (k < decided.length && decided[k].esito === e0) k++; streak = k + (e0 === 'VITTORIA' ? ' vinte' : ' perse'); }
+    $('k-streak').textContent = streak;
+    const last10 = ms.slice().sort(byDateDesc).slice(0, 10).reverse();
+    $('form-dots').innerHTML = last10.length ? last10.map(m => {
+      const cl = m.esito === 'VITTORIA' ? 'w' : m.esito === 'SCONFITTA' ? 'l' : '';
+      return '<i class="' + cl + '" title="' + esc(fmtDate(m.data) + ' ' + m.avversario) + '">' + (cl === 'w' ? 'V' : cl === 'l' ? 'S' : '–') + '</i>';
+    }).join('') : '<span class="none">Ancora nessuna partita</span>';
+    breakdown($('st-sup'), [
+      { label: 'Terra', color: 'var(--clay)', items: ms.filter(m => m.superficie === 'TERRA') },
+      { label: 'Cemento', color: 'var(--hard)', items: ms.filter(m => m.superficie === 'CEMENTO') },
+      { label: 'Erba', color: 'var(--grass)', items: ms.filter(m => m.superficie === 'ERBA') }
+    ]);
+    const expGroups = EXP_BANDS.map((b, i) => ({ label: b.label, color: 'rgba(220,235,75,' + (0.35 + i * 0.2) + ')', items: ms.filter(m => { const n = expNum(m); return n != null && b.test(n); }) }));
+    const noExp = ms.filter(m => expNum(m) == null);
+    if (noExp.length) expGroups.push({ label: 'Non indicata', color: 'var(--faint)', items: noExp });
+    breakdown($('st-exp'), expGroups);
+    breakdown($('st-eta'), ['OVER','UNDER','NESSUNO'].map(k => ({ label: lab(k), color: 'var(--ball)', items: ms.filter(m => m.eta === k) })));
+    breakdown($('st-tipo'), ['AMICHEVOLE','TORNEO','CAMPIONATO'].map(k => ({ label: lab(k), color: 'var(--chalk)', items: ms.filter(m => m.tipo === k) }))
+      .concat(ms.some(m => !m.tipo) ? [{ label: 'Non indicato', color: 'var(--faint)', items: ms.filter(m => !m.tipo) }] : []));
+    const opp = h2hGroups(ms);
+    const shown = h2hAll ? opp : opp.slice(0, 10);
+    $('st-h2h').innerHTML = opp.length
+      ? '<div class="h2h">' + shown.map(g => {
+          const c2 = count(g.items);
+          return '<button type="button" class="n" data-opp="' + esc(g.name) + '">' + esc(g.name) + '</button><span class="r"><span class="c-w">' + c2.v + '</span>–<span class="c-l">' + c2.s + '</span></span><span class="d">' + esc(fmtDate(g.items[0].data)) + '</span>';
+        }).join('') + '</div>' + (opp.length > 10 ? '<button type="button" class="linkbtn" id="h2h-more">' + (h2hAll ? 'Mostra meno' : 'Mostra tutti (' + opp.length + ')') + '</button>' : '')
+      : '<span class="none">Ancora nessuna partita</span>';
+  }
+  $('st-h2h').addEventListener('click', e => {
+    if (e.target.id === 'h2h-more') { h2hAll = !h2hAll; renderStats(); return; }
+    const b = e.target.closest('[data-opp]'); if (!b) return;
+    $('q').value = b.dataset.opp; $('f-year').value = ''; switchView('storico');
+  });
+
+  /* ================= Copie su Google Drive (condivisione) ================= */
+  function backupText(){
+    return JSON.stringify({ app: 'Tennis Log', versione: 3, esportatoIl: new Date().toISOString(), partite: allMatches().sort(byDateDesc) }, null, 2);
+  }
+  function markBackup(){ store.lastBackup = Date.now(); store.backupN = allMatches().length; store.snooze = 0; persist(); }
+  // Sul telefono apre il menu "Condividi": scegliendo Drive il file va su Google Drive.
+  async function deliver(filename, blob, okMsg){
+    const file = new File([blob], filename, { type: blob.type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: filename }); markBackup(); toast(okMsg); return; }
+      catch (e) { if (e && e.name === 'AbortError') { toast('Copia annullata'); return; } }
+    }
+    try {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      markBackup(); toast('File salvato in Download');
+    } catch (e) { toast('Non sono riuscito a salvare il file'); }
+  }
+  $('b-down').addEventListener('click', () => deliver('tennis-log-backup-' + todayISO() + '.json', new Blob([backupText()], { type: 'application/json' }), 'Backup condiviso'));
+  $('b-copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(backupText()); markBackup(); toast('Backup copiato: incollalo in una nota o in una mail a te stesso'); }
+    catch (e) { toast('Copia non riuscita'); }
+  });
+
+  let xlsxP = null;
+  function loadXLSX(){
+    if (window.XLSX) return Promise.resolve(window.XLSX);
+    if (!xlsxP) xlsxP = new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = 'xlsx.full.min.js';
+      s.onload = () => window.XLSX ? res(window.XLSX) : rej(new Error('xlsx'));
+      s.onerror = () => { xlsxP = null; rej(new Error('xlsx')); };
+      document.head.appendChild(s);
+    });
+    return xlsxP;
+  }
+  const toDate = iso => { const p = (iso || '').split('-').map(Number); return p.length === 3 && p[0] ? new Date(p[0], p[1] - 1, p[2]) : (iso || ''); };
+  let xlsxBusy = false;
+  async function exportXlsx(){
+    if (xlsxBusy) return;
+    xlsxBusy = true; $('b-xlsx').disabled = true;
+    try {
+      let X;
+      try { X = await loadXLSX(); } catch (e) { toast('Non riesco a preparare il file Excel: riprova con la connessione attiva'); return; }
+      const ms = allMatches().sort(byDateDesc);
+      const rows = ms.map(m => {
+        const s = setsOf(m), g = gamesOf(m), exp = expNum(m);
+        return {
+          'Data': toDate(m.data), 'Ora': m.orario || '', 'Avversario': m.avversario || '',
+          'Età avversario': lab(m.eta), 'Anni esperienza avversario': exp == null ? '' : exp,
+          'Superficie': lab(m.superficie), 'Tipo': lab(m.tipo),
+          '1° set': s[0] ? s[0][0] + '-' + s[0][1] : '', '2° set': s[1] ? s[1][0] + '-' + s[1][1] : '', '3° set': s[2] ? s[2][0] + '-' + s[2][1] : '',
+          'Risultato': lab(m.esito), 'Set vinti': g.sw, 'Set persi': g.sl, 'Game vinti': g.gw, 'Game persi': g.gl, 'Note': m.note || ''
+        };
+      });
+      const wb = X.utils.book_new();
+      const ws = X.utils.json_to_sheet(rows.length ? rows : [{ 'Data': '', 'Avversario': 'Nessuna partita' }], { dateNF: 'dd/mm/yyyy', cellDates: true });
+      ws['!cols'] = [12, 7, 24, 12, 12, 11, 12, 8, 8, 8, 11, 9, 9, 10, 10, 40].map(w => ({ wch: w }));
+      X.utils.book_append_sheet(wb, ws, 'Partite');
+      const c = count(ms), dec = c.v + c.s;
+      const sum = [['Tennis Log, riepilogo al ' + fmtDate(todayISO())], [], ['Partite', c.n], ['Vinte', c.v], ['Perse', c.s], ['Interrotte', c.i], ['% vittorie', dec ? Math.round(c.v / dec * 100) + '%' : '–'], [], ['Per superficie', 'Vinte', 'Perse']];
+      ['TERRA','CEMENTO','ERBA'].forEach(k => { const cc = count(ms.filter(m => m.superficie === k)); sum.push([lab(k), cc.v, cc.s]); });
+      sum.push([], ['Per esperienza avversario', 'Vinte', 'Perse']);
+      EXP_BANDS.forEach(b => { const cc = count(ms.filter(m => { const n = expNum(m); return n != null && b.test(n); })); sum.push([b.label, cc.v, cc.s]); });
+      sum.push([], ['Testa a testa', 'Vinte', 'Perse', 'Ultima partita']);
+      h2hGroups(ms).forEach(g => { const cc = count(g.items); sum.push([g.name, cc.v, cc.s, fmtDate(g.items[0].data)]); });
+      const ws2 = X.utils.aoa_to_sheet(sum);
+      ws2['!cols'] = [{ wch: 28 }, { wch: 8 }, { wch: 8 }, { wch: 14 }];
+      X.utils.book_append_sheet(wb, ws2, 'Riepilogo');
+      // Il backup completo viaggia anche dentro l'Excel (foglio "Backup"), così basta un solo file per recuperare tutto
+      const ws3 = X.utils.aoa_to_sheet([['Non modificare: serve per reimportare le partite in Tennis Log']].concat(ms.map(m => [JSON.stringify(m)])));
+      X.utils.book_append_sheet(wb, ws3, 'Backup');
+      const out = X.write(wb, { bookType: 'xlsx', type: 'array' });
+      await deliver('tennis-log-' + todayISO() + '.xlsx', new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'Copia Excel salvata');
+    } catch (e) { toast('Non sono riuscito a creare il file Excel'); }
+    finally { xlsxBusy = false; $('b-xlsx').disabled = false; }
+  }
+  $('b-xlsx').addEventListener('click', exportXlsx);
+
+  /* ================= Promemoria ================= */
+  $('freq').addEventListener('click', e => { const b = e.target.closest('.choice'); if (!b) return; store.freq = Number(b.dataset.v); persist(); paintFreq(); });
+  function paintFreq(){ $('freq').querySelectorAll('.choice').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.v) === (store.freq || 14)))); }
+  function reminderDue(){
+    const total = allMatches().length;
+    if (!total) return null;
+    if (store.snooze && Date.now() < store.snooze) return null;
+    const since = total - (store.backupN || 0);
+    if (!store.lastBackup) return 'Non hai ancora una <b>copia di sicurezza</b> delle tue ' + total + ' partite.';
+    const days = Math.floor((Date.now() - store.lastBackup) / DAY);
+    if (since >= 5) return 'Hai <b>' + since + ' partite nuove</b> che non sono ancora nella tua copia di sicurezza.';
+    if (days >= (store.freq || 14) && since > 0) return 'Sono passati <b>' + days + ' giorni</b> dall\'ultima copia di sicurezza.';
+    return null;
+  }
+  function renderReminder(){
+    const msg = reminderDue();
+    ['remind-1', 'remind-2'].forEach(id => {
+      const el = $(id);
+      if (!msg) { el.classList.remove('on'); el.innerHTML = ''; return; }
+      el.innerHTML = ICON.shield + '<div><p>' + msg + ' Salva il file Excel su Google Drive: tocca il pulsante e scegli <b>Drive</b>.</p><div class="acts">' +
+        '<button type="button" class="go" data-r="xlsx">Salva su Drive</button><button type="button" data-r="later">Più tardi</button></div></div>';
+      el.classList.add('on');
+    });
+  }
+  ['remind-1', 'remind-2'].forEach(id => $(id).addEventListener('click', e => {
+    const b = e.target.closest('[data-r]'); if (!b) return;
+    if (b.dataset.r === 'xlsx') exportXlsx();
+    else { store.snooze = Date.now() + 3 * DAY; persist(); toast('Te lo ricordo tra 3 giorni'); }
+  }));
+
+  /* ================= Copie automatiche ================= */
+  async function renderSnapshots(){
+    const el = $('auto-list');
+    if (!idb) { el.innerHTML = '<span class="none">Non disponibili su questo telefono.</span>'; return; }
+    try {
+      const keys = ((await idbReq('snap', 'readonly', st => st.getAllKeys())) || []).sort().reverse();
+      if (!keys.length) { el.innerHTML = '<span class="none">La prima copia automatica si crea con la prima partita salvata.</span>'; return; }
+      const rows = [];
+      for (const k of keys) { const s = await idbReq('snap', 'readonly', st => st.get(k)); rows.push({ k, n: s && s.matches ? Object.keys(s.matches).length : 0 }); }
+      el.innerHTML = '<div class="h2h">' + rows.map(r => '<span class="n" style="padding:8px 0">' + esc(fmtDate(r.k)) + '</span><span class="d">' + r.n + ' partite</span><button type="button" class="linkbtn" data-snap="' + esc(r.k) + '">Recupera</button>').join('') + '</div>';
+    } catch (e) { el.innerHTML = '<span class="none">Non disponibili.</span>'; }
+  }
+  $('auto-list').addEventListener('click', async e => {
+    const b = e.target.closest('[data-snap]'); if (!b) return;
+    try {
+      const s = await idbReq('snap', 'readonly', st => st.get(b.dataset.snap));
+      if (s && s.matches) importArray(Object.values(s.matches), 'Recuperate');
+    } catch (err) { toast('Recupero non riuscito'); }
+  });
+
+  /* ================= Importazione ================= */
+  $('b-file').addEventListener('click', () => $('file').click());
+  $('file').addEventListener('change', async e => {
+    const f = e.target.files[0]; if (!f) return;
+    e.target.value = '';
+    try {
+      if (/\.xlsx$/i.test(f.name)) {
+        const X = await loadXLSX();
+        const wb = X.read(await f.arrayBuffer(), { type: 'array' });
+        const ws = wb.Sheets['Backup'];
+        const rows = ws ? X.utils.sheet_to_json(ws, { header: 1 }).slice(1).map(r => { try { return JSON.parse(r[0]); } catch (e) { return null; } }).filter(Boolean) : [];
+        if (!rows.length) return toast('Questo file Excel non contiene il backup');
+        importArray(rows, 'Importate');
+      } else importText(await f.text());
+    } catch (err) { toast('Impossibile leggere il file'); }
+  });
+  $('b-paste').addEventListener('click', () => { $('paste-text').value = ''; $('dlg-paste').classList.add('on'); $('paste-text').focus(); });
+  $('dp-no').addEventListener('click', () => $('dlg-paste').classList.remove('on'));
+  $('dp-ok').addEventListener('click', () => { if (importText($('paste-text').value)) $('dlg-paste').classList.remove('on'); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') $('dlg-paste').classList.remove('on'); });
+
+  function importText(txt){
+    let data;
+    try { data = JSON.parse(txt); } catch (e) { toast('Il testo non è un backup valido'); return false; }
+    const arr = Array.isArray(data) ? data : (data && (data.partite || data.matches));
+    if (!Array.isArray(arr)) { toast('Il testo non è un backup valido'); return false; }
+    importArray(arr, 'Importate');
+    return true;
+  }
+  function importArray(arr, verb){
+    let added = 0, updated = 0, same = 0;
+    arr.forEach(raw => {
+      if (!raw || typeof raw !== 'object' || !raw.data || !raw.avversario) return;
+      let id = String(raw.id || '');
+      if (!validId(id)) id = 'm' + Date.now() + Math.random().toString(36).slice(2, 8);
+      const m = normalize(Object.assign({}, raw, { id }));
+      const cur = store.matches[id];
+      if (!cur) { if (!m.createdAt) m.createdAt = Date.now(); if (!m.updatedAt) m.updatedAt = m.createdAt; store.matches[id] = m; added++; }
+      else if ((m.updatedAt || 0) > (cur.updatedAt || 0)) { store.matches[id] = m; updated++; }
+      else same++;
+    });
+    persist(); renderAll(); dailySnapshot();
+    toast(added || updated ? verb + ' ' + added + ' nuove' + (updated ? ', ' + updated + ' aggiornate' : '') + (same ? ' · ' + same + ' già presenti' : '') : (same ? 'Tutte le partite erano già presenti' : 'Nessuna partita trovata'));
+  }
+
+  /* ================= Installazione e schermo intero ================= */
+  let installEvt = null;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('b-install').hidden = false; });
+  addEventListener('appinstalled', () => { installEvt = null; $('b-install').hidden = true; toast('App installata: aprila dall\'icona sulla schermata Home'); });
+  $('b-install').addEventListener('click', async () => {
+    if (!installEvt) return;
+    installEvt.prompt();
+    try { await installEvt.userChoice; } catch (e) {}
+    installEvt = null; $('b-install').hidden = true;
+  });
+  if (installed) { $('install-card').hidden = true; $('fs-btn').hidden = true; }
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  $('fs-btn').addEventListener('click', async () => {
+    try {
+      if (fsEl()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else { const el = document.documentElement; await (el.requestFullscreen || el.webkitRequestFullscreen).call(el, { navigationUI: 'hide' }); }
+    } catch (e) { toast('Installa l\'app sulla schermata Home per averla sempre a schermo intero'); }
+  });
+  const paintFs = () => $('fs-ico').setAttribute('d', fsEl() ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5');
+  document.addEventListener('fullscreenchange', paintFs);
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+  /* ================= Avvisi ================= */
+  let tt = null, tAction = null;
+  function toast(msg, actionLabel, action, ms){
+    $('toast-t').textContent = msg;
+    const b = $('toast-b');
+    tAction = action || null;
+    b.textContent = actionLabel || ''; b.classList.toggle('on', !!action);
+    $('toast').classList.toggle('plain', !action);
+    $('toast').classList.add('show');
+    clearTimeout(tt); tt = setTimeout(() => { $('toast').classList.remove('show'); tAction = null; }, ms || 2800);
+  }
+  $('toast-b').addEventListener('click', () => { const a = tAction; tAction = null; $('toast').classList.remove('show'); if (a) a(); });
+
+  /* ================= Disegno ================= */
+  function renderOppList(){
+    const names = {}; allMatches().forEach(m => { const k = oppKey(m.avversario); if (k && !names[k]) names[k] = m.avversario; });
+    $('opp-list').innerHTML = Object.values(names).sort((a, b) => a.localeCompare(b)).map(n => '<option value="' + esc(n) + '">').join('');
+  }
+  function renderAll(){
+    renderOppList(); renderHero();
+    if (views.storico.classList.contains('active')) renderStorico();
+    if (views.stats.classList.contains('active')) renderStats();
+    updateStatus();
+  }
+
+  /* ================= Avvio ================= */
+  $('f-data').value = todayISO();
+  paintChoices(); paintFreq();
+  try { restoreDraft(JSON.parse(localStorage.getItem(DRAFT) || 'null')); } catch (e) {}
+  renderAll();
+}
+</script>
+</body>
+</html>
