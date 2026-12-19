@@ -54,6 +54,11 @@
   .sync{margin-left:auto;white-space:nowrap;display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:inherit;background:color-mix(in srgb,var(--bg) 55%,transparent);border:1px solid var(--line);border-radius:30px;padding:6px 12px 6px 10px;min-height:36px}
   .sync i{width:9px;height:9px;border-radius:50%;background:var(--draw);flex-shrink:0}
   .sync[data-s="ok"] i{background:var(--win)}
+  .sync{padding:0;width:36px;justify-content:center}
+  .sync span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .sync[data-s="local"]{width:auto;padding:6px 12px 6px 10px}
+  .sync[data-s="local"] span{position:static;width:auto;height:auto;clip:auto}
+  .sync i{width:12px;height:12px}
   .sync[data-s="wait"] i{background:var(--ball)}
   .sync[data-s="local"] i{background:var(--loss)}
   .record{position:relative;display:flex;align-items:flex-end;gap:16px;margin-top:18px}
@@ -647,6 +652,7 @@
     else if (!persisted) { s = 'wait'; txt = 'Salvato sul telefono'; }
     else { s = 'ok'; txt = 'Salvato sul telefono'; }
     $('sync').dataset.s = s; $('sync-t').textContent = txt;
+    $('sync').setAttribute('aria-label', txt); $('sync').title = txt;
     const total = allMatches().length;
     $('safe-main').innerHTML = (!lsOk && !idbOk)
       ? '<b>Attenzione:</b> il telefono sta rifiutando il salvataggio (memoria piena o navigazione in incognito). Fai subito una copia su Google Drive.'
