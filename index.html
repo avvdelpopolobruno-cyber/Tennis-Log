@@ -550,6 +550,19 @@
   <main class="view" id="view-dati">
     <div class="remind" id="remind-2"></div>
     <div class="warn" id="warn"></div>
+    <div class="card safe" id="drive-card">
+      <div class="card-t">Salvataggio automatico su Google Drive</div>
+      <p id="drive-info"></p>
+      <div class="stack-btn">
+        <button class="ub primary" id="b-drive" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/><path d="M12 12v6M9.5 14.5 12 12l2.5 2.5"/></svg><span id="b-drive-t">Collega Google Drive</span></button>
+      </div>
+      <div id="drive-setup" hidden style="margin-top:12px">
+        <label for="f-gclient" class="lbl">Chiave Google (ID client)</label>
+        <input type="text" id="f-gclient" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="…apps.googleusercontent.com">
+        <button class="ub" id="b-gclient" type="button" style="margin-top:8px"><span>Salva la chiave</span></button>
+      </div>
+      <button type="button" class="linkbtn" id="b-drive-off" hidden>Scollega Google Drive</button>
+    </div>
     <div class="card safe" id="install-card">
       <div class="card-t">Installa l'app</div>
       <p>Installata sulla schermata Home, Tennis Log si apre <b>subito a schermo intero</b>, senza barre e senza avvisi, e funziona anche senza rete.</p>
@@ -564,7 +577,7 @@
     <div class="card safe">
       <div class="card-t">Dove sono le tue partite</div>
       <p id="safe-main"></p>
-      <p>Le partite non escono mai dal telefono da sole: nessun account e nessun server. Per averle al sicuro anche fuori dal telefono, salva ogni tanto una copia su Google Drive.</p>
+      <p>Attenzione: se in Chrome cancelli i <b>dati dei siti</b>, le partite sul telefono si cancellano. Per questo conviene il salvataggio automatico su Google Drive.</p>
       <p id="safe-count"></p>
     </div>
     <div class="card safe">
@@ -660,7 +673,7 @@
     return o;
   }
   const validId = id => typeof id === 'string' && /^[A-Za-z0-9_\-.~:@+]{1,150}$/.test(id);
-  const blank = () => ({ rev: 0, matches: {}, lastBackup: null, backupN: 0, freq: 14, snooze: 0, obiettivi: {}, fitp: [], tpra: [] });
+  const blank = () => ({ rev: 0, matches: {}, lastBackup: null, backupN: 0, freq: 14, snooze: 0, obiettivi: {}, fitp: [], tpra: [], deleted: {}, sync: {} });
 
   function readLS(){
     try { const s = JSON.parse(localStorage.getItem(LS) || 'null'); if (s && s.matches) return Object.assign(blank(), s); } catch (e) {}
@@ -692,13 +705,15 @@
   });
 
   let saveChain = Promise.resolve();
-  function persist(){
+  function persist(quiet){
     store.rev = (store.rev || 0) + 1;
+    if (quiet) store.sync = Object.assign({}, store.sync, { syncedRev: store.rev });
     const json = JSON.stringify(store);
     try { localStorage.setItem(LS, json); lsOk = true; } catch (e) { lsOk = false; }
     const copy = JSON.parse(json);
     if (idb) saveChain = saveChain.then(() => idbReq('kv', 'readwrite', st => st.put(copy, 'state')).then(() => { idbOk = true; }, () => { idbOk = false; })).then(updateStatus, updateStatus);
     updateStatus();
+    if (!quiet && typeof scheduleSync === 'function') scheduleSync();
   }
   async function dailySnapshot(){
     if (!idb || !Object.keys(store.matches).length) return;
@@ -726,6 +741,7 @@
     } catch (e) { idbOk = false; idb = null; persist(); }
     try { if (navigator.storage && navigator.storage.persist) persisted = (await navigator.storage.persisted()) || (await navigator.storage.persist()); } catch (e) {}
     renderAll();
+    if (driveOn() && tokOk()) syncDrive();
   })();
   addEventListener('storage', e => { if (e.key === LS) { const s = readLS(); if (s && s.rev > store.rev) { store = s; renderAll(); } } });
 
@@ -734,8 +750,9 @@
   function updateStatus(){
     let s, txt;
     if (!lsOk && !idbOk) { s = 'local'; txt = 'Errore salvataggio'; }
-    else if (!persisted) { s = 'wait'; txt = 'Salvato sul telefono'; }
-    else { s = 'ok'; txt = 'Salvato sul telefono'; }
+    else if (driveOn() && !driveDirty() && !syncErr) { s = 'ok'; txt = 'Salvato sul telefono e su Google Drive'; }
+    else if (driveOn()) { s = 'wait'; txt = 'Salvato sul telefono, Google Drive da aggiornare'; }
+    else { s = 'wait'; txt = 'Salvato solo sul telefono'; }
     $('sync').dataset.s = s; $('sync-t').textContent = txt;
     $('sync').setAttribute('aria-label', txt); $('sync').title = txt;
     const total = allMatches().length;
@@ -750,7 +767,7 @@
     $('backup-info').innerHTML = store.lastBackup
       ? 'Ultima copia: <b>' + esc(fmtDate(isoOf(new Date(store.lastBackup)))) + '</b>' + (since > 0 ? ' · da allora <b>' + since + '</b> partit' + (since === 1 ? 'a nuova' : 'e nuove') : ' · aggiornata') + '.'
       : 'Se perdi o cambi telefono, le partite si recuperano solo da una copia. Salvala su Google Drive.';
-    renderReminder();
+    renderReminder(); renderDrive();
   }
   $('sync').addEventListener('click', () => switchView('dati'));
 
@@ -758,12 +775,14 @@
     const now = Date.now();
     m.updatedAt = now; if (!m.createdAt) m.createdAt = now;
     store.matches[m.id] = normalize(m);
+    if (store.deleted) delete store.deleted[m.id];
     persist(); renderAll(); dailySnapshot();
   }
   function removeMatch(id){
     const m = store.matches[id];
     if (!m) return null;
     delete store.matches[id];
+    store.deleted = Object.assign({}, store.deleted, { [id]: Date.now() });
     persist(); renderAll();
     return m;
   }
@@ -1194,7 +1213,7 @@
     if (ed) { const m = store.matches[ed.dataset.edit]; if (m) loadIntoForm(m); }
     if (dl) {
       const removed = removeMatch(dl.dataset.del);
-      if (removed) toast('Partita eliminata', 'Annulla', () => { store.matches[removed.id] = removed; persist(); renderAll(); toast('Partita ripristinata'); }, 7000);
+      if (removed) toast('Partita eliminata', 'Annulla', () => { removed.updatedAt = Date.now(); store.matches[removed.id] = removed; if (store.deleted) delete store.deleted[removed.id]; persist(); renderAll(); toast('Partita ripristinata'); }, 7000);
     }
   });
 
@@ -1288,6 +1307,7 @@
     else if (mode === 'rank') { const r = normRank(raw); if (!r) { toast('Scrivi una classifica come 4.3, 3.5 o NC'); renderGoals(); return; } g[k] = r; }
     else if (mode === 'tpra') { const v = parseFloat(raw.replace(',', '.')); if (isNaN(v) || v < 0) { toast('Scrivi un numero, ad esempio 3,5'); renderGoals(); return; } g[k] = v; }
     else { const v = parseInt(raw, 10); if (isNaN(v) || v <= 0) delete g[k]; else g[k] = k === 'tb' ? Math.min(100, v) : v; }
+    store.obiettiviAt = Date.now();
     persist(); renderGoals(); toast('Obiettivo salvato');
   });
   $('st-goal').addEventListener('click', e => {
@@ -1303,8 +1323,9 @@
       const k = d.dataset.delh, id = d.dataset.id, old = store[k] || [];
       const gone = old.find(x => x.id === id); if (!gone) return;
       store[k] = old.filter(x => x.id !== id);
+      store.deleted = Object.assign({}, store.deleted, { [id]: Date.now() });
       persist(); renderGoals();
-      toast('Aggiornamento eliminato', 'Annulla', () => { store[k] = (store[k] || []).concat(gone); persist(); renderGoals(); });
+      toast('Aggiornamento eliminato', 'Annulla', () => { store[k] = (store[k] || []).concat(gone); if (store.deleted) delete store.deleted[id]; persist(); renderGoals(); });
     }
   });
 
@@ -1425,21 +1446,204 @@
     openOpp(b.dataset.opp);
   });
 
+  /* ================= Google Drive: salvataggio automatico ================= */
+  // Le partite restano sul telefono e in più vanno, da sole, nel file TennisLog-dati.json sul Drive di Bruno.
+  // Permesso "drive.file": l'app vede solo i file che ha creato lei. Il file si unisce sempre, non si cancella mai niente
+  // tranne le partite che hai eliminato tu (segnate in "cancellate").
+  const GCLIENT = '';
+  const GFILE = 'TennisLog-dati.json', GTOK = 'tennisLog_gtoken', GAPI = 'https://www.googleapis.com';
+  let gTok = null;
+  try { const t = JSON.parse(localStorage.getItem(GTOK) || 'null'); if (t && t.t && t.exp > Date.now()) gTok = t; } catch (e) {}
+  const clientId = () => GCLIENT || (store.sync && store.sync.clientId) || '';
+  const driveOn = () => !!(store.sync && store.sync.on);
+  const driveDirty = () => ((store.sync && store.sync.syncedRev) || 0) < (store.rev || 0);
+  const tokOk = () => !!(gTok && gTok.exp > Date.now() + 60000);
+  let syncing = false, syncAgain = false, syncErr = '', syncTimer = null, tokClient = null, tokWait = null, gisP = null;
+  function loadGIS(){
+    if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
+    if (!gisP) gisP = new Promise((res, rej) => {
+      const sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true;
+      sc.onload = () => res(); sc.onerror = () => { gisP = null; rej(new Error('gis')); };
+      document.head.appendChild(sc);
+    });
+    return gisP;
+  }
+  function initTokClient(){
+    if (tokClient) return tokClient;
+    if (!clientId() || !(window.google && google.accounts && google.accounts.oauth2)) return null;
+    const done = (ok, v) => { const w = tokWait; tokWait = null; if (w) ok ? w.res(v) : w.rej(v); };
+    tokClient = google.accounts.oauth2.initTokenClient({
+      client_id: clientId(), scope: 'https://www.googleapis.com/auth/drive.file',
+      callback: r => {
+        if (r && r.access_token) {
+          gTok = { t: r.access_token, exp: Date.now() + (Number(r.expires_in) || 3600) * 1000 };
+          try { localStorage.setItem(GTOK, JSON.stringify(gTok)); } catch (e) {}
+          done(true, gTok.t);
+        } else done(false, new Error((r && r.error) || 'auth'));
+      },
+      error_callback: e => done(false, new Error((e && e.type) || 'auth'))
+    });
+    return tokClient;
+  }
+  // Va chiamata subito dentro un tocco, altrimenti il browser blocca la finestra di Google
+  function askToken(){
+    if (!initTokClient()) return Promise.reject(new Error('nogis'));
+    if (tokWait) return tokWait.p;
+    let w; const pr = new Promise((res, rej) => { w = { res, rej }; });
+    w.p = pr; tokWait = w;
+    tokClient.requestAccessToken({ prompt: '' });
+    return pr;
+  }
+  function prepareGIS(){ if (clientId()) loadGIS().then(initTokClient).catch(() => {}); }
+  async function gfetch(url, opt){
+    opt = opt || {};
+    const r = await fetch(url, Object.assign({}, opt, { cache: 'no-store', headers: Object.assign({ Authorization: 'Bearer ' + (gTok && gTok.t) }, opt.headers || {}) }));
+    if (r.status === 401 || r.status === 403) {
+      if (r.status === 401) { gTok = null; try { localStorage.removeItem(GTOK); } catch (e) {} }
+      const err = new Error('auth ' + r.status); err.auth = true; throw err;
+    }
+    return r;
+  }
+  async function driveFind(){
+    const q = encodeURIComponent("name='" + GFILE + "' and trashed=false");
+    const r = await gfetch(GAPI + '/drive/v3/files?q=' + q + '&spaces=drive&orderBy=modifiedTime%20desc&fields=files(id%2CmodifiedTime)');
+    if (!r.ok) throw new Error('list ' + r.status);
+    const j = await r.json();
+    return j.files && j.files[0] ? j.files[0].id : null;
+  }
+  async function driveRead(id){
+    const r = await gfetch(GAPI + '/drive/v3/files/' + encodeURIComponent(id) + '?alt=media');
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error('read ' + r.status);
+    const t = await r.text();
+    try { return JSON.parse(t); } catch (e) { return {}; }
+  }
+  async function driveWrite(id, data){
+    const body = JSON.stringify(data);
+    if (id) {
+      const r = await gfetch(GAPI + '/upload/drive/v3/files/' + encodeURIComponent(id) + '?uploadType=media&fields=id', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body });
+      if (r.ok) return id;
+      if (r.status !== 404) throw new Error('write ' + r.status);
+    }
+    const bd = 'tennislog' + Date.now();
+    const mp = '--' + bd + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify({ name: GFILE, mimeType: 'application/json' }) +
+      '\r\n--' + bd + '\r\nContent-Type: application/json\r\n\r\n' + body + '\r\n--' + bd + '--';
+    const r = await gfetch(GAPI + '/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + bd }, body: mp });
+    if (!r.ok) throw new Error('create ' + r.status);
+    return (await r.json()).id;
+  }
+  const drivePayload = () => ({ app: 'Tennis Log', versione: 4, aggiornatoIl: new Date().toISOString(), partite: allMatches().sort(byDateDesc), cancellate: store.deleted || {}, profilo: profilo(), obiettiviAt: store.obiettiviAt || 0 });
+  // Unisce il file di Drive con il telefono: per ogni partita vince la modifica più recente
+  function mergeRemote(d){
+    if (!d || typeof d !== 'object') return 0;
+    let n = 0;
+    store.deleted = Object.assign({}, store.deleted);
+    const del = d.cancellate && typeof d.cancellate === 'object' ? d.cancellate : {};
+    Object.keys(del).forEach(id => { const t = Number(del[id]) || 0; if (validId(id) && t > (store.deleted[id] || 0)) store.deleted[id] = t; });
+    (Array.isArray(d.partite) ? d.partite : []).forEach(raw => {
+      if (!raw || typeof raw !== 'object' || !raw.data || !raw.avversario || !validId(String(raw.id || ''))) return;
+      const m = normalize(raw), cur = store.matches[m.id];
+      if ((store.deleted[m.id] || 0) >= (m.updatedAt || 0)) return;
+      if (!cur || (m.updatedAt || 0) > (cur.updatedAt || 0)) { store.matches[m.id] = m; n++; }
+    });
+    Object.keys(store.deleted).forEach(id => { const cur = store.matches[id]; if (cur && store.deleted[id] >= (cur.updatedAt || 0)) { delete store.matches[id]; n++; } });
+    ['fitp', 'tpra'].forEach(k => { store[k] = (store[k] || []).filter(e => !store.deleted[e.id]); });
+    n += mergeProfilo(d.profilo, true);
+    if (d.profilo && d.profilo.obiettivi && typeof d.profilo.obiettivi === 'object' && (Number(d.obiettiviAt) || 0) > (store.obiettiviAt || 0)) {
+      store.obiettivi = d.profilo.obiettivi; store.obiettiviAt = Number(d.obiettiviAt); n++;
+    }
+    return n;
+  }
+  async function syncDrive(){
+    if (!driveOn() || !tokOk()) { updateStatus(); return; }
+    if (syncing) { syncAgain = true; return; }
+    syncing = true; syncErr = ''; renderDrive();
+    try {
+      let id = store.sync.fileId || null, remote = null;
+      if (id) { remote = await driveRead(id); if (remote === null) id = null; }
+      if (!id) { id = await driveFind(); if (id) remote = await driveRead(id); }
+      const changed = remote ? mergeRemote(remote) : 0;
+      id = await driveWrite(id, drivePayload());
+      store.sync = Object.assign({}, store.sync, { fileId: id, last: Date.now() });
+      persist(true);
+      if (changed) { renderAll(); dailySnapshot(); }
+    } catch (e) { syncErr = e && e.auth ? 'auth' : 'net'; }
+    finally {
+      syncing = false; updateStatus();
+      if (syncAgain) { syncAgain = false; syncDrive(); }
+    }
+  }
+  function scheduleSync(){
+    if (!driveOn()) return;
+    clearTimeout(syncTimer); syncTimer = setTimeout(syncDrive, 1500);
+  }
+  // Se il permesso di Google è scaduto (dura un'ora) e ci sono modifiche da mandare, lo rinnovo al primo tocco
+  document.addEventListener('click', e => {
+    if (!driveOn() || tokOk() || tokWait || !driveDirty() || !tokClient) return;
+    if (e.target.closest('#b-drive, #b-drive-off')) return;
+    askToken().then(syncDrive, () => {});
+  }, true);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && driveOn() && tokOk()) syncDrive(); });
+  function renderDrive(){
+    if (!$('drive-info')) return;
+    const id = clientId(), on = driveOn(), last = store.sync && store.sync.last;
+    $('drive-setup').hidden = !!GCLIENT || (!!id && on);
+    $('b-drive-off').hidden = !on;
+    $('b-drive').hidden = !id;
+    if (!id) { $('drive-info').innerHTML = 'Per attivarlo serve una <b>chiave Google</b> (si crea una volta sola). Incollala qui sotto.'; return; }
+    if (!on) {
+      $('drive-info').innerHTML = 'Collega il tuo account Google: ogni partita verrà copiata <b>da sola</b> nel file <b>' + GFILE + '</b> sul tuo Drive. Se cancelli i dati di Chrome o cambi telefono, ti basta ricollegarlo per riavere tutto.';
+      $('b-drive-t').innerHTML = 'Collega Google Drive<small>Scegli il tuo account Google e consenti l\'accesso</small>';
+      return;
+    }
+    let st;
+    if (syncing) st = 'Sincronizzazione in corso…';
+    else if (syncErr === 'net') st = 'Ultimo tentativo non riuscito (rete assente?). Riprovo da solo.';
+    else if (driveDirty() && !tokOk()) st = 'Ci sono modifiche da copiare: tocca un punto qualsiasi dell\'app o “Sincronizza ora” e conferma con Google.';
+    else if (driveDirty()) st = 'Copia in corso…';
+    else st = 'Tutto copiato.';
+    $('drive-info').innerHTML = '<b>Attivo.</b> ' + (last ? 'Ultima copia su Drive: <b>' + esc(fmtDate(isoOf(new Date(last)))) + ' alle ' + esc(new Date(last).toTimeString().slice(0, 5)) + '</b>. ' : '') + esc(st) + ' File: ' + GFILE + '.';
+    $('b-drive-t').innerHTML = 'Sincronizza ora<small>Copia subito su Drive e recupera quello che manca</small>';
+  }
+  $('b-drive').addEventListener('click', () => {
+    if (!clientId()) return;
+    if (!tokClient) { prepareGIS(); toast('Serve la connessione a internet: riprova tra un attimo'); return; }
+    const go = () => {
+      const first = !driveOn();
+      store.sync = Object.assign({}, store.sync, { on: true });
+      persist(); renderDrive();
+      syncDrive().then(() => { if (!syncErr) toast(first ? 'Google Drive collegato: da ora le partite si copiano da sole' : 'Copia su Drive aggiornata'); else toast('Non riesco a raggiungere Google Drive: riprovo più tardi'); });
+    };
+    if (tokOk()) go(); else askToken().then(go, () => toast('Collegamento a Google non completato'));
+  });
+  $('b-drive-off').addEventListener('click', () => {
+    store.sync = Object.assign({}, store.sync, { on: false });
+    gTok = null; try { localStorage.removeItem(GTOK); } catch (e) {}
+    persist(); updateStatus(); toast('Google Drive scollegato: il file su Drive resta dov\'è');
+  });
+  $('b-gclient').addEventListener('click', () => {
+    const v = $('f-gclient').value.trim();
+    if (!/^[\w-]+\.apps\.googleusercontent\.com$/.test(v)) return toast('La chiave finisce con .apps.googleusercontent.com');
+    store.sync = Object.assign({}, store.sync, { clientId: v }); tokClient = null;
+    persist(); prepareGIS(); renderDrive(); toast('Chiave salvata: ora tocca “Collega Google Drive”');
+  });
+  prepareGIS();
+
   /* ================= Copie su Google Drive (condivisione) ================= */
   function backupText(){
     return JSON.stringify({ app: 'Tennis Log', versione: 3, esportatoIl: new Date().toISOString(), profilo: profilo(), partite: allMatches().sort(byDateDesc) }, null, 2);
   }
   function profilo(){ return { fitp: store.fitp || [], tpra: store.tpra || [], obiettivi: store.obiettivi || {} }; }
   // unisce classifiche e obiettivi da un backup senza cancellare niente
-  function mergeProfilo(p){
+  function mergeProfilo(p, noGoals){
     if (!p || typeof p !== 'object') return 0;
     let n = 0;
     ['fitp', 'tpra'].forEach(k => {
       if (!Array.isArray(p[k])) return;
       store[k] = store[k] || [];
-      p[k].forEach(e => { if (e && e.id && e.v && !store[k].some(x => x.id === e.id)) { store[k].push({ id: String(e.id).slice(0, 40), data: String(e.data || '').slice(0, 10), v: String(e.v).slice(0, 12) }); n++; } });
+      p[k].forEach(e => { if (e && e.id && e.v && !(store.deleted && store.deleted[e.id]) && !store[k].some(x => x.id === e.id)) { store[k].push({ id: String(e.id).slice(0, 40), data: String(e.data || '').slice(0, 10), v: String(e.v).slice(0, 12) }); n++; } });
     });
-    if (p.obiettivi && typeof p.obiettivi === 'object') {
+    if (!noGoals && p.obiettivi && typeof p.obiettivi === 'object') {
       store.obiettivi = store.obiettivi || {};
       Object.keys(p.obiettivi).forEach(y => { if (!/^\d{4}$/.test(y) || typeof p.obiettivi[y] !== 'object') return; const cur = store.obiettivi[y] = Object.assign({}, store.obiettivi[y]); Object.keys(p.obiettivi[y]).forEach(k => { if (cur[k] == null) { cur[k] = p.obiettivi[y][k]; n++; } }); });
     }
@@ -1528,7 +1732,7 @@
   function paintFreq(){ $('freq').querySelectorAll('.choice').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.v) === (store.freq || 14)))); }
   function reminderDue(){
     const total = allMatches().length;
-    if (!total) return null;
+    if (!total || driveOn()) return null;
     if (store.snooze && Date.now() < store.snooze) return null;
     const since = total - (store.backupN || 0);
     if (!store.lastBackup) return 'Non hai ancora una <b>copia di sicurezza</b> delle tue ' + total + ' partite.';
@@ -1613,6 +1817,7 @@
       if (!validId(id)) id = 'm' + Date.now() + Math.random().toString(36).slice(2, 8);
       const m = normalize(Object.assign({}, raw, { id }));
       const cur = store.matches[id];
+      if (store.deleted && store.deleted[id]) { delete store.deleted[id]; if (!cur) m.updatedAt = Math.max(m.updatedAt || 0, Date.now()); }
       if (!cur) { if (!m.createdAt) m.createdAt = Date.now(); if (!m.updatedAt) m.updatedAt = m.createdAt; store.matches[id] = m; added++; }
       else if ((m.updatedAt || 0) > (cur.updatedAt || 0)) { store.matches[id] = m; updated++; }
       else same++;
