@@ -403,6 +403,7 @@
             <input type="number" id="f-exp" inputmode="numeric" min="0" max="80" placeholder="–">
             <span>da quanti anni gioca a tennis (facoltativo)</span>
           </div>
+          <div class="hint" id="exp-hint"></div>
         </div>
         <div class="field">
           <label for="f-class">Classifica FITP</label>
@@ -537,6 +538,8 @@
     <div class="card" id="st-sup"></div>
     <h2>Per esperienza dell'avversario</h2>
     <div class="card" id="st-exp"></div>
+    <h2>Esperienza rispetto a te</h2>
+    <div class="card" id="st-expdiff"></div>
     <h2>Per età dell'avversario</h2>
     <div class="card" id="st-eta"></div>
     <h2>Per tipo di partita</h2>
@@ -568,6 +571,14 @@
       <p>Installata sulla schermata Home, Tennis Log si apre <b>subito a schermo intero</b>, senza barre e senza avvisi, e funziona anche senza rete.</p>
       <button class="ub primary" id="b-install" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span>Installa Tennis Log<small>Aggiunge l'icona alla schermata Home</small></span></button>
       <p style="margin-top:12px">Se il pulsante non compare: in Chrome tocca i tre puntini in alto a destra e scegli <b>Installa app</b> (o <b>Aggiungi a schermata Home</b>).</p>
+    </div>
+    <div class="card safe">
+      <div class="card-t">Il tuo profilo</div>
+      <div class="field" style="margin-top:0">
+        <label for="f-inizio">Gioco a tennis da</label>
+        <input type="month" id="f-inizio">
+      </div>
+      <p id="mia-exp"></p>
     </div>
     <div class="card safe">
       <div class="card-t">Aspetto</div>
@@ -828,6 +839,28 @@
   const oppKey = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
   const yearOf = m => (m.data || '').slice(0, 4);
   const expNum = m => { const n = parseInt(m.esperienza, 10); return isNaN(n) ? null : n; };
+  /* Esperienza mia: cresce da sola ogni mese a partire dal mese in cui ho iniziato (Bruno: giugno 2025) */
+  const MIO_INIZIO0 = '2025-06';
+  const mioInizio = () => (/^\d{4}-\d{2}$/.test(store.mioInizio || '') ? store.mioInizio : MIO_INIZIO0);
+  function myExpAt(date){
+    const d = String(date || todayISO()), st = mioInizio();
+    const mesi = (Number(d.slice(0, 4)) - Number(st.slice(0, 4))) * 12 + (Number(d.slice(5, 7)) - Number(st.slice(5, 7)));
+    return Math.max(0, mesi) / 12;
+  }
+  function fmtAnni(x){
+    const tot = Math.round(Math.abs(x) * 12), a = Math.floor(tot / 12), m = tot % 12;
+    const sa = a ? a + (a === 1 ? ' anno' : ' anni') : '', sm = m === 6 && a ? 'mezzo' : (m ? m + (m === 1 ? ' mese' : ' mesi') : '');
+    return sa && sm ? sa + ' e ' + sm : (sa || sm || '0 mesi');
+  }
+  const fmtDec = x => (Math.round(x * 10) / 10).toString().replace('.', ',');
+  // differenza in anni: positiva = l'avversario ha più esperienza di me
+  const expDiff = m => { const n = expNum(m); return n == null ? null : n - myExpAt(m.data); };
+  const EXP_DIFF_BANDS = [
+    { label: 'Più esperti di te di oltre 3 anni', test: d => d > 3 },
+    { label: 'Più esperti di te (fino a 3 anni)', test: d => d > 0.5 && d <= 3 },
+    { label: 'Esperienza simile (±6 mesi)', test: d => d >= -0.5 && d <= 0.5 },
+    { label: 'Meno esperti di te', test: d => d < -0.5 }
+  ];
   const EXP_BANDS = [
     { label: 'Meno di 3 anni', test: n => n < 3 },
     { label: 'Da 3 a 5 anni', test: n => n >= 3 && n <= 5 },
@@ -1009,7 +1042,17 @@
     const k = oppKey(name); if (!k) return [];
     return allMatches().filter(m => oppKey(m.avversario) === k && m.id !== excludeId).sort(byDateDesc);
   }
+  function paintExpHint(){
+    const raw = $('f-exp').value.trim(), date = $('f-data').value || todayISO(), mine = myExpAt(date);
+    if (raw === '' || !/^\d{1,2}$/.test(raw)) { $('exp-hint').innerHTML = 'Tu giochi da <b>' + esc(fmtAnni(mine)) + '</b>.'; return; }
+    const d = Number(raw) - mine;
+    $('exp-hint').innerHTML = 'Tu giochi da <b>' + esc(fmtAnni(mine)) + '</b>: ' + (Math.abs(d) < 1 / 24 ? 'avete <b>la stessa esperienza</b>.' : 'ha <b>' + esc(fmtAnni(d)) + ' ' + (d > 0 ? 'più' : 'meno') + '</b> di te.');
+  }
+  $('f-exp').addEventListener('input', paintExpHint);
+  setTimeout(paintExpHint, 0);
+  $('f-data').addEventListener('input', paintExpHint);
   function showH2HHint(){
+    paintExpHint();
     const ms = prevOf($('f-avv').value, editingId);
     const first = $('f-avv').value.trim().split(/\s+/)[0];
     setWho(first || 'Avv.');
@@ -1028,6 +1071,7 @@
       const yrs = Math.max(0, Number(todayISO().slice(0, 4)) - (Number(yearOf(withExp)) || Number(todayISO().slice(0, 4))));
       $('f-exp').value = expNum(withExp) + yrs;
     }
+    paintExpHint();
     paintChoices();
   }
   $('f-avv').addEventListener('input', () => { showH2HHint(); snapDraft(); });
@@ -1040,7 +1084,7 @@
     fs = FS0();
     esitoManual = false; editingId = null; nset = 0; kind = { 1: 'N', 2: 'N', 3: 'N' };
     TBI.forEach(id => { $(id).dataset.auto = ''; });
-    paintChoices(); paintFormat(); paintSets();
+    paintChoices(); paintFormat(); paintSets(); paintExpHint();
     $('esito-hint').textContent = ''; $('h2h-hint').textContent = ''; setWho('Avv.');
     $('btn-save').textContent = 'Salva partita';
     $('btn-cancel').hidden = true; $('edit-banner').classList.remove('on');
@@ -1170,7 +1214,7 @@
     const oppName = '<span class="lnk" data-sheet="' + esc(m.avversario) + '">' + esc(m.avversario) + '</span>' + (isDbl(m) && m.avversario2 ? ' / <span class="lnk" data-sheet="' + esc(m.avversario2) + '">' + esc(m.avversario2) + '</span>' : '');
     const res = iWin ? 'V' : oWin ? 'S' : (m.esito === 'PAREGGIO' ? 'P' : 'I');
     const exp = expNum(m);
-    const info = [isDbl(m) ? 'Doppio' : '', stbL.length ? 'Tie-break al posto del ' + stbL.map(i => (i + 1) + '°').join(' e del ') + ' set' : '', m.tipo === 'TORNEO' && (m.torneo || m.turno) ? [m.torneo, lab(m.turno)].filter(Boolean).join(', ') : '', m.circolo || '', m.classAvv ? 'Classifica ' + m.classAvv : '', lab(m.eta), exp != null ? exp + (exp === 1 ? ' anno' : ' anni') + ' di esperienza' : '', lab(m.tipo)].filter(Boolean).map(esc).join(' · ');
+    const info = [isDbl(m) ? 'Doppio' : '', stbL.length ? 'Tie-break al posto del ' + stbL.map(i => (i + 1) + '°').join(' e del ') + ' set' : '', m.tipo === 'TORNEO' && (m.torneo || m.turno) ? [m.torneo, lab(m.turno)].filter(Boolean).join(', ') : '', m.circolo || '', m.classAvv ? 'Classifica ' + m.classAvv : '', lab(m.eta), exp != null ? exp + (exp === 1 ? ' anno' : ' anni') + ' di esperienza (' + (Math.abs(expDiff(m)) < 1 / 24 ? 'come te' : (expDiff(m) > 0 ? '+' : '−') + fmtDec(Math.abs(expDiff(m))) + ' rispetto a te') + ')' : '', lab(m.tipo)].filter(Boolean).map(esc).join(' · ');
     return '<div class="match" data-e="' + esc(m.esito) + '">' +
       '<div class="m-head"><span class="surf" data-v="' + esc(m.superficie) + '"><i></i>' + esc(lab(m.superficie)) + '</span><span>' + esc(dayLabel(m.data)) + (m.orario ? ' · ' + esc(m.orario) : '') + '</span>' +
         '<span class="acts"><button class="icon" type="button" data-edit="' + esc(m.id) + '" aria-label="Modifica partita">' + ICON.edit + '</button>' +
@@ -1428,6 +1472,7 @@
     const noExp = ms.filter(m => expNum(m) == null);
     if (noExp.length) expGroups.push({ label: 'Non indicata', color: 'var(--faint)', items: noExp });
     breakdown($('st-exp'), expGroups);
+    breakdown($('st-expdiff'), EXP_DIFF_BANDS.map((b, i) => ({ label: b.label, color: 'color-mix(in srgb,var(--chalk) ' + (90 - i * 20) + '%,transparent)', items: ms.filter(m => { const d = expDiff(m); return d != null && b.test(d); }) })));
     breakdown($('st-eta'), ['OVER','UNDER','NESSUNO'].map(k => ({ label: lab(k), color: 'var(--ball)', items: ms.filter(m => m.eta === k) })));
     breakdown($('st-tipo'), ['AMICHEVOLE','TORNEO','CAMPIONATO'].map(k => ({ label: lab(k), color: 'var(--chalk)', items: ms.filter(m => m.tipo === k) }))
       .concat(ms.some(m => !m.tipo) ? [{ label: 'Non indicato', color: 'var(--faint)', items: ms.filter(m => !m.tipo) }] : []));
@@ -1633,7 +1678,7 @@
   function backupText(){
     return JSON.stringify({ app: 'Tennis Log', versione: 3, esportatoIl: new Date().toISOString(), profilo: profilo(), partite: allMatches().sort(byDateDesc) }, null, 2);
   }
-  function profilo(){ return { fitp: store.fitp || [], tpra: store.tpra || [], obiettivi: store.obiettivi || {} }; }
+  function profilo(){ return { fitp: store.fitp || [], tpra: store.tpra || [], obiettivi: store.obiettivi || {}, mioInizio: store.mioInizio || '' }; }
   // unisce classifiche e obiettivi da un backup senza cancellare niente
   function mergeProfilo(p, noGoals){
     if (!p || typeof p !== 'object') return 0;
@@ -1643,6 +1688,7 @@
       store[k] = store[k] || [];
       p[k].forEach(e => { if (e && e.id && e.v && !(store.deleted && store.deleted[e.id]) && !store[k].some(x => x.id === e.id)) { store[k].push({ id: String(e.id).slice(0, 40), data: String(e.data || '').slice(0, 10), v: String(e.v).slice(0, 12) }); n++; } });
     });
+    if (!store.mioInizio && /^\d{4}-\d{2}$/.test(p.mioInizio || '')) { store.mioInizio = p.mioInizio; n++; }
     if (!noGoals && p.obiettivi && typeof p.obiettivi === 'object') {
       store.obiettivi = store.obiettivi || {};
       Object.keys(p.obiettivi).forEach(y => { if (!/^\d{4}$/.test(y) || typeof p.obiettivi[y] !== 'object') return; const cur = store.obiettivi[y] = Object.assign({}, store.obiettivi[y]); Object.keys(p.obiettivi[y]).forEach(k => { if (cur[k] == null) { cur[k] = p.obiettivi[y][k]; n++; } }); });
@@ -1697,7 +1743,7 @@
         const s = setsOf(m), g = gamesOf(m), exp = expNum(m);
         return {
           'Data': toDate(m.data), 'Ora': m.orario || '', 'Formato': isDbl(m) ? 'Doppio' : 'Singolare', 'Circolo': m.circolo || '', 'Avversario': m.avversario || '', 'Secondo avversario': m.avversario2 || '', 'Compagno': m.compagno || '',
-          'Età avversario': lab(m.eta), 'Anni esperienza avversario': exp == null ? '' : exp, 'Classifica avversario': m.classAvv || '',
+          'Età avversario': lab(m.eta), 'Anni esperienza avversario': exp == null ? '' : exp, 'Differenza esperienza (anni)': exp == null ? '' : Math.round(expDiff(m) * 10) / 10, 'Classifica avversario': m.classAvv || '',
           'Superficie': lab(m.superficie), 'Tipo': lab(m.tipo), 'Torneo': m.torneo || '', 'Turno': lab(m.turno),
           '1° set': cellSet(m, 0), '2° set': cellSet(m, 1), '3° set': cellSet(m, 2), 'Set al tie-break': stbList(m).map(i => (i + 1) + '°').join(', '),
           'Risultato': lab(m.esito), 'Set vinti': g.sw, 'Set persi': g.sl, 'Game vinti': g.gw, 'Game persi': g.gl, 'Note': m.note || ''
@@ -1705,7 +1751,7 @@
       });
       const wb = X.utils.book_new();
       const ws = X.utils.json_to_sheet(rows.length ? rows : [{ 'Data': '', 'Avversario': 'Nessuna partita' }], { dateNF: 'dd/mm/yyyy', cellDates: true });
-      ws['!cols'] = [12, 7, 10, 18, 24, 20, 20, 12, 12, 12, 11, 12, 22, 11, 14, 14, 14, 12, 11, 9, 9, 10, 10, 40].map(w => ({ wch: w }));
+      ws['!cols'] = [12, 7, 10, 18, 24, 20, 20, 12, 12, 12, 12, 11, 12, 22, 11, 14, 14, 14, 12, 11, 9, 9, 10, 10, 40].map(w => ({ wch: w }));
       X.utils.book_append_sheet(wb, ws, 'Partite');
       const c = count(ms), dec = c.dec;
       const sum = [['Tennis Log, riepilogo al ' + fmtDate(todayISO())], [], ['Partite', c.n], ['Vinte', c.v], ['Perse', c.s], ['Pareggi', c.p], ['Interrotte', c.i], ['% vittorie', dec ? Math.round(c.v / dec * 100) + '%' : '–'], [], ['Per superficie', 'Vinte', 'Perse']];
@@ -1862,6 +1908,15 @@
     const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.setAttribute('content', t.meta);
     $('themes').innerHTML = TEMI.map(x => '<button type="button" class="th" data-t="' + x.k + '" aria-pressed="' + (x.k === t.k) + '"><i style="background:' + x.court + ';--sw-ball:' + x.ball + '"></i>' + x.label + '</button>').join('');
   }
+  function renderProfilo(){
+    if (document.activeElement !== $('f-inizio')) $('f-inizio').value = mioInizio();
+    $('mia-exp').innerHTML = 'Oggi la tua esperienza è di <b>' + esc(fmtAnni(myExpAt(todayISO()))) + '</b>. Si aggiorna da sola ogni mese e viene confrontata con quella dell\'avversario alla data di ogni partita.';
+  }
+  $('f-inizio').addEventListener('change', () => {
+    const v = $('f-inizio').value;
+    if (!/^\d{4}-\d{2}$/.test(v) || v > todayISO().slice(0, 7)) { toast('Scegli un mese passato'); renderProfilo(); return; }
+    store.mioInizio = v; persist(); renderAll(); paintExpHint(); toast('Data di inizio salvata');
+  });
   $('themes').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; store.tema = b.dataset.t; persist(); applyTheme(); });
 
   /* ================= Avvisi ================= */
@@ -1887,7 +1942,7 @@
     $('comp-list').innerHTML = uniq('compagno').map(n => '<option value="' + esc(n) + '">').join('');
   }
   function renderAll(){
-    applyTheme(); renderOppList(); renderHero();
+    applyTheme(); renderOppList(); renderHero(); renderProfilo();
     if (views.storico.classList.contains('active')) renderStorico();
     if (views.stats.classList.contains('active')) renderStats();
     updateStatus();
